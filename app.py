@@ -19,7 +19,8 @@ import makeup
 
 MAX_BYTES = 8 * 1024 * 1024
 MIME = {"image/jpeg", "image/png", "image/webp"}
-VERSION = "2.0.0"
+VERSION = "2.1.0"
+SAMPLES = Path(__file__).parent / "docs"
 cv2.setNumThreads(1)
 
 
@@ -100,10 +101,11 @@ def process(source, reference, strength, explain, evaluate):
 
 
 async def run(source, reference, strength, explain=False, evaluate=False):
-    if any(f.content_type not in MIME for f in (source, reference)):
+    if any(f is not None and f.content_type not in MIME for f in (source, reference)):
         raise HTTPException(415, "仅支持 JPEG、PNG 和 WebP 图片")
     async with app.state.lock:
-        a, b = await source.read(MAX_BYTES+1), await reference.read(MAX_BYTES+1)
+        a = await source.read(MAX_BYTES+1) if source else (SAMPLES / "demo-source.jpg").read_bytes()
+        b = await reference.read(MAX_BYTES+1) if reference else (SAMPLES / "demo-reference.jpg").read_bytes()
         if max(len(a),len(b)) > MAX_BYTES:
             raise HTTPException(413, "每张图片不能超过 8 MiB")
         return await run_in_threadpool(process, a, b, strength, explain, evaluate)
@@ -118,10 +120,13 @@ async def transfer(source: UploadFile = File(...), reference: UploadFile = File(
 
 
 @app.post("/api/analyze")
-async def analyze(source: UploadFile = File(...), reference: UploadFile = File(...),
+async def analyze(source: UploadFile | None = File(None), reference: UploadFile | None = File(None),
+                  source_demo: bool = Form(False), reference_demo: bool = Form(False),
                   strength: float = Form(0.75, ge=0.1, le=0.9),
                   evaluate: bool = Form(False, description="经本人同意后才启用身份特征对比")):
     """返回原照、结果、取色区、上妆区、差异图、原算法对照以及评估指标。"""
+    if (source is None) != source_demo or (reference is None) != reference_demo:
+        raise HTTPException(422, "每个位置需指定一张照片或选用示例")
     return await run(source, reference, strength, True, evaluate)
 
 

@@ -129,4 +129,31 @@ footer{padding:24px 0 38px;border-top:1px solid var(--line);font-size:13px}
 .panel{border-radius:17px}.settings{padding:18px}.files{gap:11px}.row{gap:6px}
 .presets button{font-size:12px;padding:6px 1px}.stage.demo img{width:100%}
 #steps button{padding:9px 2px;font-size:13px}footer{font-size:11px}}
+.heading{margin-top:28px;align-items:flex-start}
+.heading .intro{max-width:930px}
+.intro+.intro{margin-top:4px;font-size:13px}
+.heading .intro:first-of-type{font-size:16px;color:var(--ink)}
+.system-link{display:inline-flex;gap:10px;align-items:center;color:var(--berry);font-size:14px;font-weight:550;margin-top:9px}
+.system-link:hover{text-decoration:underline;text-underline-offset:4px}
+.system-link span{font-size:17px}
+.architecture{display:grid;grid-template-columns:repeat(3,1fr);margin-top:20px;padding:26px 0}
+.architecture article{padding:0 26px}
+.architecture article+article{border-left:1px solid var(--line)}
+.architecture span{font-size:13px;color:var(--berry);font-weight:600}
+.architecture h3{margin:7px 0}
+.database{padding:22px 26px;background:#f5eae6;border-radius:17px;margin:16px 0}
+.database h3{margin-bottom:5px}
+.database p,.reason{color:#604a50}
+.reason strong{color:var(--berry)}
+@media(max-width:900px){
+ .architecture{grid-template-columns:1fr;padding:0 20px}
+ .architecture article{padding:18px 0}
+ .architecture article+article{border-left:none;border-top:1px solid var(--line)}
+ nav{gap:15px}.database{padding:18px 20px}
+}
+@media(max-width:630px){
+ nav{display:none}.heading .intro:first-of-type{font-size:14px}
+ .system-link{display:flex;font-size:13px}.heading{margin-top:18px}
+ .intro+.intro{font-size:12px}.heading #service{margin-top:3px}
+}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}

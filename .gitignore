@@ -22,3 +22,6 @@ node_modules/
 !docs/demo.jpg
 !docs/demo.png
 !docs/demo.webp
+!docs/demo-source.jpg
+!docs/demo-reference.jpg
+!docs/samples/*.jpg

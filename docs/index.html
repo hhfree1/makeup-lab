@@ -6,8 +6,11 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fbf8f5">
 <title>仿妆实验室 · 人工智能作业三</title>
-<link rel="stylesheet" href="./lab.css">
-<script src="./lab.js" defer></script>
+<link rel="icon" href="data:,">
+<link rel="preload" href="./samples/before-35.jpg" as="image">
+<link rel="preload" href="./samples/after-75.jpg" as="image">
+<link rel="stylesheet" href="./lab.css?v=3">
+<script src="./lab.js?v=3" defer></script>
 </head>
 <body>
 <svg width="0" height="0" class="defs" aria-hidden="true"><defs>
@@ -21,7 +24,7 @@
 <a href="https://hhfree1.github.io/hhh-ai-homework/" class="brand" title="返回作业目录">
 <svg viewBox="0 0 44 44" class="logo" aria-hidden="true"><g transform="translate(22 22) rotate(24)"><ellipse rx="8" ry="20"/><ellipse rx="8" ry="20" transform="rotate(60)"/><ellipse rx="8" ry="20" transform="rotate(120)"/></g></svg>
 仿妆实验室</a>
-<nav><a href="#studio">试妆台</a><a href="#report">效果评估</a><a href="#method">原理与思考</a></nav>
+<nav><a href="#studio">试妆台</a><a href="#report">效果评估</a><a href="#system">网站实现</a><a href="#method">原理与思考</a></nav>
 <a class="repo" href="https://github.com/hhfree1/makeup-lab" target="_blank" rel="noopener">GitHub <svg><use href="#arrow"/></svg></a>
 </div></header>
 <main class="shell">
@@ -29,7 +32,9 @@
 <div class="heading">
 <div><div class="kicker">人工智能概论　 /　 作业 03</div>
 <h1>把参考妆色，试在自己脸上</h1>
-<p>MediaPipe 定位五官，OpenCV 在局部迁移色彩。这里用传统图像处理近似仿妆，供原理学习，未运行 BeautyGAN。</p></div>
+<p class="intro">我想用一张自拍回答两个问题。参考照的唇色、眼影和底色，试在自己脸上是什么效果？换了妆色，原来的面部特征还保留了多少？</p>
+<p class="intro">我用 MediaPipe 定位五官，用 OpenCV 局部调色，再用可选的人脸模型比较妆前和妆后的特征。这是传统图像处理的教学近似，未运行 BeautyGAN。</p>
+<a class="system-link" href="#system">我把后端部署在阿里云 ECS · 查看网站实现 <span>↓</span></a></div>
 <span id="service" role="status">正在连接服务</span></div>
 <div class="bench">
 <article class="viewer panel">
@@ -58,7 +63,7 @@
 <div class="row presets"><button data-level="35">清淡 35%</button><button data-level="75" aria-pressed="true">自然 75%</button><button data-level="90">浓郁 90%</button></div>
 <label class="check"><input id="evaluate" type="checkbox" checked>对比妆前与妆后的身份特征</label>
 <button class="primary" id="generate"><svg><use href="#star"/></svg><span>生成试妆</span></button>
-<p class="fine info">点击生成才会将照片发至课程服务器。仅用本人或已获授权的照片。勾选后会临时计算人脸向量，应用不留存照片和向量。</p>
+<p class="fine info">自选照片仅在点击生成后发送到处理服务。请只用本人或已获授权的照片。勾选后临时计算人脸向量，应用不留存照片和向量。</p>
 <div class="row"><button id="clear" class="bare">清空照片与结果</button><span id="sourceType">AI 合成示例</span></div>
 <div id="message" role="status" aria-live="polite"></div>
 </aside>
@@ -75,8 +80,19 @@
 <label class="select">本人照角度<select id="angle"><option>未记录</option><option>近正面</option><option>轻微偏转</option><option>明显侧脸</option></select></label>
 </article></div>
 </section>
+<section id="system">
+<div class="section-head"><div><div class="kicker">02　 /　 网站实现</div><h2>点下“生成试妆”，照片去了哪里？</h2></div></div>
+<p>我把网页放在 GitHub Pages，把处理照片的 Python 后端部署在阿里云 ECS 云服务器。老师只需打开网页，服务器会在后台完成计算，无需登录阿里云。</p>
+<div class="architecture panel">
+<article><span>前端 · 你的浏览器</span><h3>选照片、调强度、看结果</h3><p>前端是你能看到和操作的部分。我用 HTML 排列内容，用 CSS 设计布局，用 JavaScript 处理选图和滑块。选图时先在浏览器里缩放照片，去掉原文件的拍摄信息。</p></article>
+<article><span>接口 · HTTPS</span><h3>发送请求，接收结果</h3><p>API 是前端和后端约定好的通信方式。点击生成后，网页通过加密连接发送照片、强度和评估选项。使用合成样例时，只需告诉后端选了哪一张。后端返回图片和指标，网页再把它们画出来。</p></article>
+<article><span>后端 · 阿里云 ECS</span><h3>在云端定位和调色</h3><p>后端是处理请求的程序。Nginx 接收 HTTPS 请求，Uvicorn 运行 FastAPI 应用。我用服务器的 CPU 运行 MediaPipe 和 OpenCV。开启评估后，InsightFace 还会提取两组人脸特征并计算余弦相似度。</p></article>
+</div>
+<div class="database"><h3>数据库用在哪里？</h3><p>数据库用来长期保存和查询记录，例如账号和历史试妆结果。我没有给这个实验接数据库。每次试妆只需要本次输入，应用不建立人脸库。公开样例是固定文件，实验记录由浏览器导出 CSV，保存在你自己的设备上。</p></div>
+<p class="reason"><strong>我的判断</strong>　如果程序原样返回自拍，身份相似度也会很高。因此我同时看妆色有没有接近参考、眼白和牙齿有没有被误涂，以及面部特征是否保留。单看分数无法判断仿妆是否成功。</p>
+</section>
 <section id="method">
-<div class="section-head"><div><div class="kicker">02　 /　 算法原理</div><h2>把“谁的脸”和“什么妆”分开看</h2></div></div>
+<div class="section-head"><div><div class="kicker">03　 /　 算法原理</div><h2>把“谁的脸”和“什么妆”分开看</h2></div></div>
 <p>下方四步是理解内容与风格分解的教学示意，点击对照本项目的做法。BeautyGAN 原论文采用双输入、双输出，使用未配对的有妆和无妆照片训练。</p>
 <article class="panel lesson"><div id="steps"><button aria-pressed="true">01　内容编码器</button><button>02　风格编码器</button><button>03　特征融合</button><button>04　生成器重建</button></div>
 <div class="explain"><div><h3>生成式方法的思路</h3><p id="theory"></p></div><div><h3>试妆台实际做了什么</h3><p id="practice"></p></div></div></article>

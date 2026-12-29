@@ -3,9 +3,10 @@ const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 const api = location.hostname === "hhfree1.github.io" ? "https://121.41.93.181" : "";
 const fields = ["source", "reference"];
-const photos = [null, null], urls = [null, null], samples = [];
-let result = null, mode = "compare", busy = false, revision = 0, preset = false, online = false;
-let controller;
+const photos = [null, null], urls = [null, null];
+const samples = ["./demo-source.jpg", "./demo-reference.jpg"];
+let result = null, busy = false, revision = 0, preset = false;
+let controller, runtime = api ? "云端" : "本机";
 const example = () => samples.length === 2 && photos.every((f,i) => f === samples[i]);
 const type = () => example() ? "AI 合成示例" : photos.some(x => samples.includes(x)) ? "自选与合成混合" : "自选照片";
 function message(text) { $("message").textContent = text; }
@@ -18,9 +19,10 @@ function setPhoto(i, file) {
   if (urls[i]) URL.revokeObjectURL(urls[i]);
   photos[i] = file;
   const img = $(i ? "refPic" : "srcPic");
-  urls[i] = file ? URL.createObjectURL(file) : null;
+  urls[i] = file instanceof File ? URL.createObjectURL(file) : null;
   img.hidden = !file;
-  if (file) img.src = urls[i]; else img.removeAttribute("src");
+  if (file) img.src = urls[i] || (i ? samples[1] : "./samples/before-35.jpg");
+  else img.removeAttribute("src");
   $(fields[i]).value = "";
   $("sourceType").textContent = photos.every(Boolean) ? type() : "请选两张照片";
 }
@@ -53,7 +55,6 @@ function view(name) {
   if (!result) return;
   const {images,metrics:m} = result;
   if (name === "old" && !images.old) name = "compare";
-  mode = name;
   const options = {
     compare:["before","after","原照","试妆后","左右拖动分界线，观察唇色和眼影"],
     old:["old","after","旧版","新版","相同照片和强度，左为原算法，右为改进版"],
@@ -111,10 +112,14 @@ function strengthUI() {
   $("strength").style.setProperty("--pos", ((val-10)/80*100) + "%");
   all("[data-level]").forEach(btn=>btn.setAttribute("aria-pressed",Number(btn.dataset.level) === val));
 }
-async function sample(level, token) {
-  const r = await fetch("./sample-"+level+".json");
-  if (!r.ok) throw Error("无法载入样例结果，可直接点击生成。");
-  const data = await r.json();
+// Precomputed synthetic examples. No upload is needed to view or switch them.
+const previews = {
+  35 : {"images":{"before":"./samples/before-35.jpg","mask":"./samples/mask-35.jpg","sample":"./samples/sample-35.jpg","heat":"./samples/heat-35.jpg","old":"./samples/old-35.jpg","old_mask":"./samples/old_mask-35.jpg","after":"./samples/after-35.jpg"},"metrics":{"changed_pixels":5769,"outside_pixels":0,"strength":0.35,"before":[23.19,14.43,9.06],"after":[15.13,12.5,9.06],"old":[22.2,14.84,9.06],"cosine":0.9919,"identity":"insightface-mbf","landmarks":478,"elapsed_ms":910}},
+  75 : {"images":{"before":"./samples/before-35.jpg","mask":"./samples/mask-35.jpg","sample":"./samples/sample-35.jpg","heat":"./samples/heat-75.jpg","old":"./samples/old-75.jpg","old_mask":"./samples/old_mask-35.jpg","after":"./samples/after-75.jpg"},"metrics":{"changed_pixels":6015,"outside_pixels":0,"strength":0.75,"before":[23.19,14.43,9.06],"after":[7.07,10.01,9.06],"old":[16.12,14.15,9.06],"cosine":0.98666,"identity":"insightface-mbf","landmarks":478,"elapsed_ms":914}},
+  90 : {"images":{"before":"./samples/before-35.jpg","mask":"./samples/mask-35.jpg","sample":"./samples/sample-35.jpg","heat":"./samples/heat-90.jpg","old":"./samples/old-90.jpg","old_mask":"./samples/old_mask-35.jpg","after":"./samples/after-90.jpg"},"metrics":{"changed_pixels":6018,"outside_pixels":0,"strength":0.9,"before":[23.19,14.43,9.06],"after":[3,8.9,9.06],"old":[15.13,14.15,9.06],"cosine":0.98475,"identity":"insightface-mbf","landmarks":478,"elapsed_ms":915}}
+};
+function sample(level, token) {
+  const data = JSON.parse(JSON.stringify(previews[level]));
   if (token !== revision) return;
   if (!$("evaluate").checked) Object.assign(data.metrics,{identity:"off",cosine:null});
   display(data,true);
@@ -130,7 +135,7 @@ for (const btn of all("[data-level]")) btn.onclick = async () => {
   if (example()) {
     const token = revision;
     try {
-      await sample(btn.dataset.level, token);
+      sample(btn.dataset.level, token);
       if (token === revision) message("已显示预计算示例。点击生成试妆可调用实时接口。");
     } catch (e) { if (token === revision) message(e.message); }
   }
@@ -151,34 +156,19 @@ function asFile(canvas, name) {
     resolve(new File([blob],name+".jpg",{type:"image/jpeg"}));
   }, "image/jpeg", .96));
 }
-async function prepareDemo() {
-  const im = new Image();
-  im.src = "./demo.png";
-  await im.decode();
-  for (let i=0;i<2;i++) {
-    const c=document.createElement("canvas");
-    c.width=Math.floor(im.width/2); c.height=im.height;
-    c.getContext("2d").drawImage(im,-i*c.width,0);
-    samples.push(await asFile(c,fields[i]));
-  }
-}
-const ready = prepareDemo();
 async function restore() {
   const token=++revision;
-  lock(true);
   message("");
   empty("正在载入合成示例…");
   try {
-    await ready;
-    if (token !== revision) return;
     samples.forEach((f,i)=>setPhoto(i,f));
     $("evaluate").checked=true;
     $("strength").value=75;
     strengthUI();
-    await sample(75, token);
+    sample(75, token);
   } catch {
     if (token === revision) empty("示例暂时不可用，请选择两张照片生成。");
-  } finally { if (token === revision) lock(false); }
+  }
 }
 $("resetBtn").onclick=restore;
 $("clear").onclick=()=>{
@@ -219,7 +209,6 @@ fields.forEach((name,i)=>$(name).onchange=async event=>{
   finally { bitmap?.close(); if (token===revision) lock(false); }
 });
 function service(isReady, label) {
-  online = isReady;
   $("service").textContent = label;
   $("service").classList.toggle("ready", isReady);
 }
@@ -227,7 +216,8 @@ async function check() {
   try {
     const res=await fetch(api+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(8500)});
     const state=await res.json();
-    if(!res.ok || !state.version?.startsWith("2.")) throw Error();
+    if(!res.ok || !state.version?.startsWith("2.1.")) throw Error();
+    runtime = state.runtime==="ecs" ? "云端" : "本机";
     service(true,(state.runtime==="ecs" ? "云端" : "本机")+"服务在线");
     if (!state.identity) {
       $("evaluate").title="当前接口没有加载模型，实时生成时会显示未评估";
@@ -243,7 +233,10 @@ $("generate").onclick=async()=>{
   lock(true);message("正在定位两张脸并计算局部妆色…");
   try {
     const f=new FormData();
-    photos.forEach((file,i)=>f.set(fields[i],file));
+    photos.forEach((photo,i)=>{
+      if (photo === samples[i]) f.set(fields[i]+"_demo","true");
+      else f.set(fields[i],photo);
+    });
     f.set("strength",String(Number($("strength").value)/100));
     f.set("evaluate",String($("evaluate").checked));
     const res=await fetch(api+"/api/analyze",{method:"POST",body:f,signal:controller.signal,credentials:"omit",redirect:"error"});
@@ -254,7 +247,7 @@ $("generate").onclick=async()=>{
     const data=await res.json();
     if(token!==revision) return;
     display(data,false);
-    service(true,api?"云端服务在线":"处理服务在线");
+    service(true,runtime+"服务在线");
     message(data.metrics.changed_pixels ? "" : "两张照片的局部色调相同或非常接近，试试更换参考图。");
     if(innerWidth<796) $("views").scrollIntoView({block:"start"});
   } catch(err) {

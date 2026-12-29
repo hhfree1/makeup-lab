@@ -2,7 +2,11 @@
 
 [进入试妆台](https://hhfree1.github.io/makeup-lab/) · [课程作业目录](https://hhfree1.github.io/hhh-ai-homework/) · [实验导览](项目导览.md) · [思考记录](思考记录.md)
 
-选择单人近正面照与妆容参考照，点击「生成试妆」。网页在浏览器中先缩放并重编码自选图片，再把两张照片发往课程服务器。可以拖动分界线，对照旧版效果，检查取色区、上妆区与变化热图，并导出 CSV。建议先用合成样例，不需登录。
+选择单人近正面照与妆容参考照，点击「生成试妆」。网页在浏览器中先缩放并重编码自选图片，再发送到课程服务器。合成样例已经在服务器上，生成时只需提交选项。可以拖动分界线，对照旧版效果，检查取色区、上妆区与变化热图，并导出 CSV。建议先用合成样例，不需登录。
+
+## 网站的分工
+
+我用 GitHub Pages 托管 HTML、CSS 和 JavaScript 前端，用阿里云 ECS 运行 Python 后端。浏览器负责选图、调节强度和对比展示，通过 HTTPS 调用计算接口。Nginx 接收请求，Uvicorn 运行 FastAPI，处理图片后把结果与指标返回给浏览器。实验没有账号或历史记录需求，因此没有接入数据库。用户主动导出的 CSV 保存在自己设备上。
 
 ## 方法与边界
 
@@ -36,7 +40,7 @@ python -m venv .venv
 |POST /api/analyze|网页调用，返回 JSON，含 JPEG 数据链接和指标|
 |POST /api/transfer|兼容原版的纯 JPEG 接口，只在本机和 SSH 通道内访问|
 
-POST 使用 multipart/form-data，字段为 source、reference、strength（0.10 至 0.90）。analyze 另收 evaluate，缺省关闭。每张上限 8 MiB、2000 万像素，服务处理长边不超过 800 像素。每次一组，超载时请稍后再试。
+POST 使用 multipart/form-data，字段为 source、reference、strength（0.10 至 0.90）。analyze 另收 evaluate，接口缺省关闭。2.1 版支持用 source_demo=true 或 reference_demo=true 代替对应照片，文件和同名位置的示例标志不可同时提交。每张上限 8 MiB、2000 万像素，服务处理长边不超过 800 像素。每次一组，超载时请稍后再试。
 
 自选照片默认关闭身份特征比较。只使用获准用于本实验的照片。应用不将图片、结果和向量写入图库或数据库。上传组件可能使用临时文件，云端服务提供独立的内存临时目录，关闭访问日志和代理缓冲。用户主动下载的结果和 CSV 由用户保管。请勿把私人照片、服务器凭据或模型权重提交到 Git。
 
@@ -45,7 +49,7 @@ POST 使用 multipart/form-data，字段为 source、reference、strength（0.10
 上传以下文件至 ECS 上独立的私有目录，保留目录结构。只更新本地代码或 GitHub 不会刷新云端的 Python 进程。
 
 - app.py、makeup.py、baseline.py、identity.py、requirements.txt、deploy_ubuntu.sh
-- docs/ 下的网页、合成图片、三份 JSON
+- docs/ 下的 index.html、lab.js、lab.css、demo-source.jpg、demo-reference.jpg、三份 preview-*.json 和 samples/ 目录
 - 可选的 models/w600k_mbf.onnx（仅在符合许可的环境）
 
 在上传目录中执行以下命令。脚本创建新版本、独立虚拟环境和低权限账户，健康检查失败时切回上一个版本。用自己的网站部署时替换 Origin，不要带路径。
@@ -66,7 +70,7 @@ systemctl list-timers makeup-renew.timer
 sudo /opt/makeup-certbot/bin/certbot renew --cert-name makeup-lab-ip --dry-run
 ```
 
-GitHub Pages 从 main 分支 /docs 目录发布。首页链接位于 hhh-ai-homework 仓库的 index.html。前端改动推送后检查 Pages 构建状态，并在正式页面点击生成。改了接口的返回结构时，要重新计算公开的合成样例 JSON。
+GitHub Pages 从 main 分支 /docs 目录发布。首页链接位于 hhh-ai-homework 仓库的 index.html。前端改动推送后检查 Pages 构建状态，并在正式页面点击生成。改了接口的返回结构时，要重新计算合成样例，更新 samples/、preview-*.json 和 lab.js 中的 previews。旧版 demo.png 和 sample-*.json 仅用于复现实验，新页面不下载它们。
 
 ### 管理者私密入口
 
