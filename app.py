@@ -19,7 +19,7 @@ import makeup
 
 MAX_BYTES = 8 * 1024 * 1024
 MIME = {"image/jpeg", "image/png", "image/webp"}
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 SAMPLES = Path(__file__).parent / "docs"
 cv2.setNumThreads(1)
 
@@ -115,7 +115,7 @@ async def run(source, reference, strength, explain=False, evaluate=False):
           responses={200: {"content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}}}}})
 async def transfer(source: UploadFile = File(...), reference: UploadFile = File(...),
                    strength: float = Form(0.55, ge=0.1, le=0.9)):
-    """只返回妆后 JPEG，兼容第一版客户端。"""
+    """只返回本次试妆结果的 JPEG。"""
     return await run(source, reference, strength)
 
 
@@ -124,7 +124,7 @@ async def analyze(source: UploadFile | None = File(None), reference: UploadFile 
                   source_demo: bool = Form(False), reference_demo: bool = Form(False),
                   strength: float = Form(0.75, ge=0.1, le=0.9),
                   evaluate: bool = Form(False, description="经本人同意后才启用身份特征对比")):
-    """返回原照、结果、取色区、上妆区、差异图、原算法对照以及评估指标。"""
+    """返回原照、试妆结果、取色区、上妆区、变化热图和评估指标。"""
     if (source is None) != source_demo or (reference is None) != reference_demo:
         raise HTTPException(422, "每个位置需指定一张照片或选用示例")
     return await run(source, reference, strength, True, evaluate)

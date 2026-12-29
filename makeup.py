@@ -1,11 +1,10 @@
-"""局部调色和对照实验。所有像素统计均在缩放后、JPEG 编码前计算。"""
+"""局部调色和妆前妆后评估。所有像素统计均在缩放后、JPEG 编码前计算。"""
 import base64
 import io
 import cv2
 import numpy as np
 from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError
-from baseline import original
 
 OVAL = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,
         152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109]
@@ -153,10 +152,4 @@ def report(src, ref, sp, rp, out, regions, weights, samples, strength, target, b
         return [round(float(x), 2) for x in (d[0], (d[1]+d[2])/2, d[3])]
     metrics["before"] = distances(before)
     metrics["after"] = distances(chroma(out, regions))
-    try:
-        old, old_weights = original(src, ref, sp, rp, strength)
-        images.update(old=url(jpeg(old)), old_mask=overlay(src, old_weights))
-        metrics["old"] = distances(chroma(old, regions))
-    except HTTPException:
-        metrics["old"] = None
     return {"images": images, "metrics": metrics}

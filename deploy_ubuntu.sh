@@ -37,11 +37,11 @@ install -d -m 0755 "$base/releases"
 touch "$base/.managed"
 release=$(mktemp -d "$base/releases/build.XXXXXXXX")
 chmod 0755 "$release"
-install -m 0644 app.py identity.py baseline.py makeup.py requirements.txt "$release/"
+install -m 0644 app.py identity.py makeup.py requirements.txt "$release/"
 install -d "$release/docs" "$release/models"
 install -d "$release/docs/samples"
 install -m 0644 docs/{index.html,lab.css,lab.js,demo-source.jpg,demo-reference.jpg,preview-35.json,preview-75.json,preview-90.json} "$release/docs/"
-install -m 0644 docs/samples/{before-35,mask-35,old_mask-35,sample-35,{after,old,heat}-{35,75,90}}.jpg "$release/docs/samples/"
+install -m 0644 docs/samples/{before-35,mask-35,sample-35,{after,heat}-{35,75,90}}.jpg "$release/docs/samples/"
 if [[ -f models/w600k_mbf.onnx ]]; then
   install -m 0644 models/w600k_mbf.onnx "$release/models/"
 fi
@@ -99,7 +99,7 @@ systemctl enable makeup-api.service
 systemctl restart makeup-api.service
 for attempt in {1..30}; do
   if response=$(curl --noproxy '*' -fsS --max-time 2 http://127.0.0.1:8000/api/health 2>/dev/null) &&
-     grep -q '"runtime":"ecs"' <<<"$response" && grep -q '"version":"2.1.0"' <<<"$response" &&
+     grep -q '"runtime":"ecs"' <<<"$response" && grep -q '"version":"2.2.0"' <<<"$response" &&
      curl --noproxy '*' --max-time 3 -fsS http://127.0.0.1:8000/ -o /dev/null; then
     echo "$response"
     exit 0

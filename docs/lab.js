@@ -41,6 +41,7 @@ function empty(note) {
   $("score").textContent = "未评估";
   $("scoreText").textContent = "";
   $("dist").replaceChildren();
+  $("scale").hidden = true;
   $("angle").selectedIndex = $("natural").selectedIndex = 0;
 }
 function split() {
@@ -54,11 +55,9 @@ new ResizeObserver(split).observe($("stage"));
 function view(name) {
   if (!result) return;
   const {images,metrics:m} = result;
-  if (name === "old" && !images.old) name = "compare";
   const options = {
     compare:["before","after","原照","试妆后","左右拖动分界线，观察唇色和眼影"],
-    old:["old","after","旧版","新版","相同照片和强度，左为原算法，右为改进版"],
-    mask:[images.old_mask ? "old_mask" : null,"mask","旧版","新版","粉色为双唇，蓝色为眼部，金色为皮肤，白点是部分关键点"],
+    mask:[null,"mask","","上妆区域","粉色是双唇，蓝色是眼睑，金色是皮肤，白点标出部分关键点"],
     sample:[null,"sample","","参考照","粉色取唇色，蓝色取上眼睑，金色取双颊底色"],
     heat:[null,"heat","","压缩前差异","暗色表示无变化，越亮变化越大。掩膜外变化 " + m.outside_pixels + " 像素"]
   };
@@ -72,14 +71,19 @@ function view(name) {
   $("lBadge").textContent = l;
   $("rBadge").textContent = r;
   $("hint").textContent = note;
-  $("split").value = name === "mask" ? 32 : 48;
+  $("split").value = 48;
   for (const btn of all("#views button")) {
     btn.setAttribute("aria-pressed", btn.dataset.mode === name);
-    btn.disabled = btn.dataset.mode === "old" && !images.old;
+
   }
   split();
 }
 all("#views button").forEach(b => b.onclick = () => view(b.dataset.mode));
+all("[data-jump]").forEach(button => button.onclick = () => {
+  if (!result) { message("先生成试妆，即可查看对应区域。"); $("generate").focus(); return; }
+  view(button.dataset.jump);
+  $("views").scrollIntoView({block:"start"});
+});
 const regions = ["唇部", "眼影", "面颊"];
 function display(data, cached) {
   result = data;
@@ -95,15 +99,30 @@ function display(data, cached) {
   $("natural").selectedIndex = 0;
   $("angle").selectedIndex = photos[0] === samples[0] ? 1 : 0;
   $("dist").replaceChildren();
+  const max = Math.max(1,...m.before,...m.after);
   regions.forEach((region,i) => {
-    const tr = $("dist").insertRow();
-    for (const v of [region,m.before[i],m.old?.[i],m.after[i]]) {
-      tr.insertCell().textContent = typeof v === "number" ? v.toFixed(2) : v ?? "—";
+    const row = document.createElement("div");
+    row.className = "pair";
+    const name = document.createElement("span");
+    name.textContent = region;
+    row.append(name);
+    for(const [k,label] of [["before","原照"],["after","试妆后"]]){
+      const v = m[k][i];
+      const bar = document.createElement("div");
+      bar.className = "bar-"+k;
+      bar.style.setProperty("--distance", (100*v/max)+"%");
+      bar.setAttribute("aria-label",region+" · "+label+" "+v.toFixed(2));
+      const value=document.createElement("b");
+      value.textContent=v.toFixed(2);
+      row.append(bar,value);
     }
+    $("dist").append(row);
   });
+  $("scale").hidden = m.cosine == null;
+  if (m.cosine != null) $("scale").style.setProperty("--score", ((m.cosine+1)*50)+"%");
   $("score").textContent = m.cosine == null ? "未评估" : m.cosine.toFixed(4);
   $("scoreText").textContent = ({off:"本次未开启身份评估。",failed:"本次无法可靠对齐人脸。",unavailable:"此服务未加载评估模型。"})[m.identity] ||
-    "五点对齐 → 512 维特征 → 余弦相似度";
+    "两组 512 维特征的余弦值";
   view("compare");
 }
 function strengthUI() {
@@ -114,9 +133,90 @@ function strengthUI() {
 }
 // Precomputed synthetic examples. No upload is needed to view or switch them.
 const previews = {
-  35 : {"images":{"before":"./samples/before-35.jpg","mask":"./samples/mask-35.jpg","sample":"./samples/sample-35.jpg","heat":"./samples/heat-35.jpg","old":"./samples/old-35.jpg","old_mask":"./samples/old_mask-35.jpg","after":"./samples/after-35.jpg"},"metrics":{"changed_pixels":5769,"outside_pixels":0,"strength":0.35,"before":[23.19,14.43,9.06],"after":[15.13,12.5,9.06],"old":[22.2,14.84,9.06],"cosine":0.9919,"identity":"insightface-mbf","landmarks":478,"elapsed_ms":910}},
-  75 : {"images":{"before":"./samples/before-35.jpg","mask":"./samples/mask-35.jpg","sample":"./samples/sample-35.jpg","heat":"./samples/heat-75.jpg","old":"./samples/old-75.jpg","old_mask":"./samples/old_mask-35.jpg","after":"./samples/after-75.jpg"},"metrics":{"changed_pixels":6015,"outside_pixels":0,"strength":0.75,"before":[23.19,14.43,9.06],"after":[7.07,10.01,9.06],"old":[16.12,14.15,9.06],"cosine":0.98666,"identity":"insightface-mbf","landmarks":478,"elapsed_ms":914}},
-  90 : {"images":{"before":"./samples/before-35.jpg","mask":"./samples/mask-35.jpg","sample":"./samples/sample-35.jpg","heat":"./samples/heat-90.jpg","old":"./samples/old-90.jpg","old_mask":"./samples/old_mask-35.jpg","after":"./samples/after-90.jpg"},"metrics":{"changed_pixels":6018,"outside_pixels":0,"strength":0.9,"before":[23.19,14.43,9.06],"after":[3,8.9,9.06],"old":[15.13,14.15,9.06],"cosine":0.98475,"identity":"insightface-mbf","landmarks":478,"elapsed_ms":915}}
+  "35": {
+    "images": {
+      "before": "./samples/before-35.jpg",
+      "mask": "./samples/mask-35.jpg",
+      "sample": "./samples/sample-35.jpg",
+      "heat": "./samples/heat-35.jpg",
+      "after": "./samples/after-35.jpg"
+    },
+    "metrics": {
+      "changed_pixels": 5769,
+      "outside_pixels": 0,
+      "strength": 0.35,
+      "before": [
+        23.19,
+        14.43,
+        9.06
+      ],
+      "after": [
+        15.13,
+        12.5,
+        9.06
+      ],
+      "cosine": 0.9919,
+      "identity": "insightface-mbf",
+      "landmarks": 478,
+      "elapsed_ms": 698
+    }
+  },
+  "75": {
+    "images": {
+      "before": "./samples/before-35.jpg",
+      "mask": "./samples/mask-35.jpg",
+      "sample": "./samples/sample-35.jpg",
+      "heat": "./samples/heat-75.jpg",
+      "after": "./samples/after-75.jpg"
+    },
+    "metrics": {
+      "changed_pixels": 6015,
+      "outside_pixels": 0,
+      "strength": 0.75,
+      "before": [
+        23.19,
+        14.43,
+        9.06
+      ],
+      "after": [
+        7.07,
+        10.01,
+        9.06
+      ],
+      "cosine": 0.98666,
+      "identity": "insightface-mbf",
+      "landmarks": 478,
+      "elapsed_ms": 656
+    }
+  },
+  "90": {
+    "images": {
+      "before": "./samples/before-35.jpg",
+      "mask": "./samples/mask-35.jpg",
+      "sample": "./samples/sample-35.jpg",
+      "heat": "./samples/heat-90.jpg",
+      "after": "./samples/after-90.jpg"
+    },
+    "metrics": {
+      "changed_pixels": 6018,
+      "outside_pixels": 0,
+      "strength": 0.9,
+      "before": [
+        23.19,
+        14.43,
+        9.06
+      ],
+      "after": [
+        3,
+        8.9,
+        9.06
+      ],
+      "cosine": 0.98475,
+      "identity": "insightface-mbf",
+      "landmarks": 478,
+      "elapsed_ms": 614
+    }
+  }
 };
 function sample(level, token) {
   const data = JSON.parse(JSON.stringify(previews[level]));
@@ -127,7 +227,7 @@ function sample(level, token) {
 $("strength").oninput = () => {
   ++revision;
   strengthUI();
-  message("点击生成试妆，应用新的强度。当前图和数据仍对应上次结果。");
+  message("点击「生成试妆」应用新强度。");
 };
 for (const btn of all("[data-level]")) btn.onclick = async () => {
   $("strength").value = btn.dataset.level;
@@ -136,7 +236,7 @@ for (const btn of all("[data-level]")) btn.onclick = async () => {
     const token = revision;
     try {
       sample(btn.dataset.level, token);
-      if (token === revision) message("已显示预计算示例。点击生成试妆可调用实时接口。");
+      if (token === revision) message("点击「生成试妆」可实时计算。");
     } catch (e) { if (token === revision) message(e.message); }
   }
 };
@@ -146,6 +246,7 @@ $("evaluate").onchange = () => {
     result.metrics.cosine = null;
     result.metrics.identity = "off";
     $("score").textContent = "未评估";
+    $("scale").hidden = true;
     $("scoreText").textContent = "已关闭并清除本页分数。";
   }
   message("身份评估选项将在下一次生成时生效。");
@@ -204,7 +305,7 @@ fields.forEach((name,i)=>$(name).onchange=async event=>{
     setPhoto(i,prepared);
     $("evaluate").checked=false;
     empty("照片已更换，请点击生成试妆");
-    message("图片已在浏览器内缩放并移除原始元数据，尚未上传。身份评估需自行勾选。");
+    message("照片尚未上传。需要比较特征时，请勾选相似度。");
   } catch (err) { if(token===revision) message(err instanceof DOMException ? "图片解码失败，请换一张。" : err.message); }
   finally { bitmap?.close(); if (token===revision) lock(false); }
 });
@@ -216,9 +317,9 @@ async function check() {
   try {
     const res=await fetch(api+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(8500)});
     const state=await res.json();
-    if(!res.ok || !state.version?.startsWith("2.1.")) throw Error();
+    if(!res.ok || !state.version?.startsWith("2.")) throw Error();
     runtime = state.runtime==="ecs" ? "云端" : "本机";
-    service(true,(state.runtime==="ecs" ? "云端" : "本机")+"服务在线");
+    service(true,runtime==="云端" ? "阿里云 ECS 后端在线" : "本机后端在线");
     if (!state.identity) {
       $("evaluate").title="当前接口没有加载模型，实时生成时会显示未评估";
     }
@@ -247,7 +348,7 @@ $("generate").onclick=async()=>{
     const data=await res.json();
     if(token!==revision) return;
     display(data,false);
-    service(true,runtime+"服务在线");
+    service(true,runtime==="云端" ? "阿里云 ECS 后端在线" : "本机后端在线");
     message(data.metrics.changed_pixels ? "" : "两张照片的局部色调相同或非常接近，试试更换参考图。");
     if(innerWidth<796) $("views").scrollIntoView({block:"start"});
   } catch(err) {
@@ -260,18 +361,18 @@ $("generate").onclick=async()=>{
 $("csv").onclick=()=>{
   if(!result) return;
   const m=result.metrics;
-  const rows=[["导出时间","数据来源","计算方式","本人角度","强度","部位","原照色度距离","旧版色度距离","新版色度距离","身份余弦","自然度观察","变色像素","区域外变化","处理毫秒"]];
-  regions.forEach((part,i)=>rows.push([new Date().toISOString(),type(),preset?"预计算":"实时",$("angle").value,m.strength,part,m.before[i],m.old?.[i]??"未评估",m.after[i],m.cosine??"未评估",$("natural").value,m.changed_pixels,m.outside_pixels,m.elapsed_ms]));
+  const rows=[["导出时间","数据来源","计算方式","本人角度","强度","部位","原照色度距离","试妆后色度距离","身份余弦","自然度观察","变色像素","区域外变化","处理毫秒"]];
+  regions.forEach((part,i)=>rows.push([new Date().toISOString(),type(),preset?"预计算":"实时",$("angle").value,m.strength,part,m.before[i],m.after[i],m.cosine??"未评估",$("natural").value,m.changed_pixels,m.outside_pixels,m.elapsed_ms]));
   const link=document.createElement("a");
   link.href=URL.createObjectURL(new Blob(["\uFEFF"+rows.map(row=>row.join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
   link.download="试妆实验-"+Math.round(m.strength*100)+"-"+Date.now()+".csv";
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
 };
 const lesson=[
-  ["保留本人五官结构、表情和明暗，让生成过程能延续原来的面部内容。","MediaPipe 分别定位两张脸的关键点。上妆位置由本人照片决定，所以两张脸不必位于同一像素坐标。"],
-  ["提取参考照的妆容信息，尽可能减少参考人物身份、光线和背景的影响。","分别在双唇、左右上眼睑和两颊取样。去掉极亮和极暗的像素，估计 Lab 色度中位数，仍可能受环境光干扰。"],
-  ["让对应区域交换风格信息，将口红对应到唇部，将眼影对应到眼睑。","按局部色度差、区域权重和滑块强度移动颜色。皮肤处理较轻，唇色更强，边缘向内逐渐减弱。"],
-  ["将融合特征解码成结果图，训练时还要约束妆色、内容和真实感。","OpenCV 保留原有亮度通道和像素位置，转回彩色图再导出 JPEG。可单独用人脸模型比较原照和导出结果。"]
+  ["提取本人脸型、表情和明暗。","MediaPipe 分别定位两张脸。上妆范围由自拍的五官位置决定。"],
+  ["从参考照中提取妆容风格。","在双唇、上眼睑和两颊取样，用色度中位数代表各处妆色。"],
+  ["把参考风格与本人的面部特征结合。","按区域和强度调整颜色。边缘向内渐变，避开口腔和眼球。"],
+  ["生成器根据融合特征合成妆后人像。","OpenCV 保留原有亮度通道和五官位置，调整色度后导出 JPEG。"]
 ];
 const steps=all("#steps button");
 steps.forEach((button,i)=>button.onclick=()=>{

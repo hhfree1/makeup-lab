@@ -2,17 +2,23 @@
 
 [进入试妆台](https://hhfree1.github.io/makeup-lab/) · [课程作业目录](https://hhfree1.github.io/hhh-ai-homework/) · [实验导览](项目导览.md) · [思考记录](思考记录.md)
 
-选择单人近正面照与妆容参考照，点击「生成试妆」。网页在浏览器中先缩放并重编码自选图片，再发送到课程服务器。合成样例已经在服务器上，生成时只需提交选项。可以拖动分界线，对照旧版效果，检查取色区、上妆区与变化热图，并导出 CSV。建议先用合成样例，不需登录。
+**局部妆色迁移**把参考照的唇色、眼影和底色试在本人照上。**人脸特征相似度评估**比较原照与妆后照，观察调色对面部特征的影响。
+
+直接用合成样例即可体验，无需登录。把强度调到 70%，点击生成，拖动分界线比较原照与试妆结果。再看取色区、上妆区和变化热图，记录自然度并导出 CSV。
 
 ## 网站的分工
 
-我用 GitHub Pages 托管 HTML、CSS 和 JavaScript 前端，用阿里云 ECS 运行 Python 后端。浏览器负责选图、调节强度和对比展示，通过 HTTPS 调用计算接口。Nginx 接收请求，Uvicorn 运行 FastAPI，处理图片后把结果与指标返回给浏览器。实验没有账号或历史记录需求，因此没有接入数据库。用户主动导出的 CSV 保存在自己设备上。
+| 部分 | 职责 | 本项目的选择 |
+|---|---|---|
+| 前端 | 浏览器中能看到、能操作的界面 | GitHub Pages 托管 HTML、CSS、JavaScript，提供选图、调强度和结果对比 |
+| 后端 | 接收请求、执行计算并返回结果 | 我把 Python 后端部署在阿里云 ECS。Nginx 接收 HTTPS 请求，Uvicorn 运行 FastAPI，服务器用 CPU 处理照片 |
+| 数据库 | 长期保存和查询账号、历史记录等数据 | 本实验无需登录或查询历史，未接入数据库。CSV 由浏览器下载到用户设备 |
 
 ## 方法与边界
 
 - MediaPipe Face Mesh 定位两张照片各自的五官。参考图只提供颜色，位置来自本人照。OpenCV 抠出双唇、上眼睑和面部皮肤，剔除口腔、眼球和眉毛，在掩膜内部向边缘递减权重。
 - 分区统计 Lab 色度中位数，按区域权重和强度迁移 a、b 差值，保留原有 L 通道和几何位置。口红比皮肤的权重大。取色受光照影响，无法精确还原眼线、修容与亮片。
-- 可选的身份评估用五点对齐本人照和实际返回的 JPEG，通过 InsightFace 轻量 MBF 分别提取 512 维特征，计算余弦相似度。服务不建立身份库，不返回向量。没有经过人群校准的身份判定阈值。
+- 可选评估将本人照与返回的 JPEG 做五点对齐，通过 InsightFace 轻量 MBF 分别提取 512 维特征，计算余弦相似度。分数不能当作身份概率，也无法独立证明两张照片是同一人。
 - 本项目使用传统图像方法近似美妆迁移，用于演示与原理学习。BeautyGAN 可使用未配对的有妆、无妆照片训练。本项目没有训练或运行其生成器与判别器。网页的四步流程是内容与风格分解的教学示意。
 - 默认页面的三档合成样例来自本项目真实计算，明确标注「预计算示例」。点击生成会发出新请求，失败不会把预览冒充为实时结果。AI 合成人像不计为实地采集。
 
@@ -38,9 +44,15 @@ python -m venv .venv
 |---|---|
 |GET /api/health|版本、运行位置与可用的评估模型|
 |POST /api/analyze|网页调用，返回 JSON，含 JPEG 数据链接和指标|
-|POST /api/transfer|兼容原版的纯 JPEG 接口，只在本机和 SSH 通道内访问|
+|POST /api/transfer|上传两张照片，返回妆后 JPEG，仅限本机和 SSH 通道|
 
-POST 使用 multipart/form-data，字段为 source、reference、strength（0.10 至 0.90）。analyze 另收 evaluate，接口缺省关闭。2.1 版支持用 source_demo=true 或 reference_demo=true 代替对应照片，文件和同名位置的示例标志不可同时提交。每张上限 8 MiB、2000 万像素，服务处理长边不超过 800 像素。每次一组，超载时请稍后再试。
+POST 使用 `multipart/form-data`。文件字段为 `source`（本人照）和 `reference`（参考照），`strength` 取 0.10 至 0.90。每张上限 8 MiB、2000 万像素，服务处理时长边不超过 800 像素。
+
+`/api/analyze` 可用 `source_demo=true` 或 `reference_demo=true` 代替对应文件，每个位置只选一种。身份评估参数 `evaluate` 默认关闭。以下命令使用两张合成示例，在本机接口验证 70% 强度并打开评估。
+
+```powershell
+curl.exe -fsS -F source_demo=true -F reference_demo=true -F strength=0.70 -F evaluate=true http://127.0.0.1:8000/api/analyze | ConvertFrom-Json | Select-Object -ExpandProperty metrics
+```
 
 自选照片默认关闭身份特征比较。只使用获准用于本实验的照片。应用不将图片、结果和向量写入图库或数据库。上传组件可能使用临时文件，云端服务提供独立的内存临时目录，关闭访问日志和代理缓冲。用户主动下载的结果和 CSV 由用户保管。请勿把私人照片、服务器凭据或模型权重提交到 Git。
 
@@ -48,11 +60,11 @@ POST 使用 multipart/form-data，字段为 source、reference、strength（0.10
 
 上传以下文件至 ECS 上独立的私有目录，保留目录结构。只更新本地代码或 GitHub 不会刷新云端的 Python 进程。
 
-- app.py、makeup.py、baseline.py、identity.py、requirements.txt、deploy_ubuntu.sh
-- docs/ 下的 index.html、lab.js、lab.css、demo-source.jpg、demo-reference.jpg、三份 preview-*.json 和 samples/ 目录
+- app.py、makeup.py、identity.py、requirements.txt、deploy_ubuntu.sh
+- `docs/` 下的 index.html、lab.js、lab.css、demo-source.jpg、demo-reference.jpg、三份 `preview-*.json` 和 `samples/` 目录
 - 可选的 models/w600k_mbf.onnx（仅在符合许可的环境）
 
-在上传目录中执行以下命令。脚本创建新版本、独立虚拟环境和低权限账户，健康检查失败时切回上一个版本。用自己的网站部署时替换 Origin，不要带路径。
+在上传目录中执行以下命令。脚本创建独立发布目录、虚拟环境和低权限账户，健康检查失败时回退到已有部署。用自己的网站部署时替换 Origin，不要带路径。
 
 ```bash
 sudo bash ./deploy_ubuntu.sh https://hhfree1.github.io
@@ -62,7 +74,7 @@ curl -fsS http://127.0.0.1:8000/api/health
 
 本实例的 Uvicorn 仅绑定 127.0.0.1:8000，Nginx 提供 TLS 和限流。安全组入方向允许 TCP 80 和 443，80 只提供 ACME 验证，443 只转发 health 和 analyze。不要放行 8000 或 18000。SSH 管理入口应限管理员来源。网站的 Origin 限制服务于浏览器跨域控制，无法代替用户认证。接口是公开的，课程结束后建议关闭公网演示，避免额外费用。
 
-[反向代理模板](makeup-nginx.conf) 中的 __IP__ 要替换成所用证书对应的公网 IP，在 http 上下文加载。需含限流模块的 nginx-core。使用 [Certbot 短期 IP 证书](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)，已部署的 makeup-renew.timer 每日检查两次，成功续期后重载 Nginx。可用以下命令核对。公网 IP 变更时同步更新证书、代理模板、docs/lab.js 的 API 地址和本机 .ecs-target。
+[反向代理模板](makeup-nginx.conf) 中的 `__IP__` 要替换成所用证书对应的公网 IP，在 http 上下文加载。需含限流模块的 nginx-core。使用 [Certbot 短期 IP 证书](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)，已部署的 makeup-renew.timer 每日检查两次，成功续期后重载 Nginx。可用以下命令核对。公网 IP 变更时同步更新证书、代理模板、docs/lab.js 的 API 地址和本机 .ecs-target。
 
 ```bash
 sudo nginx -t
@@ -70,7 +82,7 @@ systemctl list-timers makeup-renew.timer
 sudo /opt/makeup-certbot/bin/certbot renew --cert-name makeup-lab-ip --dry-run
 ```
 
-GitHub Pages 从 main 分支 /docs 目录发布。首页链接位于 hhh-ai-homework 仓库的 index.html。前端改动推送后检查 Pages 构建状态，并在正式页面点击生成。改了接口的返回结构时，要重新计算合成样例，更新 samples/、preview-*.json 和 lab.js 中的 previews。旧版 demo.png 和 sample-*.json 仅用于复现实验，新页面不下载它们。
+GitHub Pages 从 main 分支的 `/docs` 目录发布。首页链接位于 hhh-ai-homework 仓库的 index.html。前端改动推送后检查 Pages 构建状态，并在正式页面点击生成。修改调色算法或返回结构时，重新计算合成样例，同步更新 `samples/`、`preview-*.json` 和 lab.js 中的 `previews`。
 
 ### 管理者私密入口
 
