@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fbf8f5">
+<title>仿妆实验室 · 人工智能作业三</title>
+<link rel="stylesheet" href="./lab.css">
+<script src="./lab.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+<symbol id="star" viewBox="0 0 24 24"><path d="M10 3Q10 13 1 13Q10 13 10 22Q10 13 19 13Q10 13 10 3ZM19 1V8M15.5 4.5H22.5"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+</defs></svg>
+<header><div class="shell bar">
+<a href="https://hhfree1.github.io/hhh-ai-homework/" class="brand" title="返回作业目录">
+<svg viewBox="0 0 44 44" class="logo" aria-hidden="true"><g transform="translate(22 22) rotate(24)"><ellipse rx="8" ry="20"/><ellipse rx="8" ry="20" transform="rotate(60)"/><ellipse rx="8" ry="20" transform="rotate(120)"/></g></svg>
+仿妆实验室</a>
+<nav><a href="#studio">试妆台</a><a href="#report">效果评估</a><a href="#method">原理与思考</a></nav>
+<a class="repo" href="https://github.com/hhfree1/makeup-lab" target="_blank" rel="noopener">GitHub <svg><use href="#arrow"/></svg></a>
+</div></header>
+<main class="shell">
+<section id="studio">
+<div class="heading">
+<div><div class="kicker">人工智能概论　 /　 作业 03</div>
+<h1>把参考妆色，试在自己脸上</h1>
+<p>MediaPipe 定位五官，OpenCV 在局部迁移色彩。这里用传统图像处理近似仿妆，供原理学习，未运行 BeautyGAN。</p></div>
+<span id="service" role="status">正在连接服务</span></div>
+<div class="bench">
+<article class="viewer panel">
+<div class="toolbar" id="views">
+<button data-mode="compare" aria-pressed="true">前后对比</button><button data-mode="old">旧版对照</button><button data-mode="mask">上妆区域</button><button data-mode="sample">参考取色</button><button data-mode="heat">变化热图</button>
+</div>
+<div class="stage" id="stage">
+<img id="right" alt="本次试妆的结果" draggable="false">
+<img id="left" alt="同一张照片的对照版本" draggable="false">
+<div class="divider"><span><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span></div>
+<span class="badge" id="lBadge">原照</span><span class="badge" id="rBadge">试妆后</span>
+<input type="range" id="split" aria-label="拖动调节左右对比" value="48" min="0" max="100">
+<div id="cover">正在加载合成样例…</div></div>
+<div class="caption"><div><strong id="origin">合成样例</strong><span id="hint">左右拖动分界线，观察唇色和眼影</span></div>
+<a class="outline" id="save" download="试妆结果.jpg" hidden><svg><use href="#download"/></svg>保存结果</a></div>
+</article>
+<aside class="panel settings">
+<div class="row"><h2>试妆设置</h2><button id="resetBtn" class="bare"><svg><use href="#reset"/></svg>恢复示例</button></div>
+<div class="files">
+<label>本人照片<span class="photo"><img id="srcPic" alt="本人照片预览"><span><svg><use href="#upload"/></svg>更换照片</span><input id="source" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择本人照片"></span></label>
+<label>参考妆容<span class="photo"><img id="refPic" alt="参考妆容预览"><span><svg><use href="#upload"/></svg>更换照片</span><input id="reference" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择参考妆容"></span></label>
+</div>
+<p class="fine">使用单人近正面照，光线尽量相近。支持 JPG、PNG、WebP，每张最多 8 MiB。</p>
+<div class="row"><label for="strength">妆容强度</label><output id="value" for="strength">75%</output></div>
+<input type="range" id="strength" min="10" max="90" step="5" value="75">
+<div class="row presets"><button data-level="35">清淡 35%</button><button data-level="75" aria-pressed="true">自然 75%</button><button data-level="90">浓郁 90%</button></div>
+<label class="check"><input id="evaluate" type="checkbox" checked>对比妆前与妆后的身份特征</label>
+<button class="primary" id="generate"><svg><use href="#star"/></svg><span>生成试妆</span></button>
+<p class="fine info">点击生成才会将照片发至课程服务器。仅用本人或已获授权的照片。勾选后会临时计算人脸向量，应用不留存照片和向量。</p>
+<div class="row"><button id="clear" class="bare">清空照片与结果</button><span id="sourceType">AI 合成示例</span></div>
+<div id="message" role="status" aria-live="polite"></div>
+</aside>
+</div>
+</section>
+<section id="report">
+<div class="section-head"><div><div class="kicker">01　 /　 结果分析</div><h2>妆色变了吗，还是原来的脸吗？</h2></div><button class="outline" id="csv" disabled><svg><use href="#download"/></svg>导出实验记录</button></div>
+<p id="meta">请先生成试妆结果。</p>
+<div class="results">
+<article class="panel"><h3>与参考妆色的距离</h3><table><thead><tr><th>区域</th><th>原照</th><th>旧版</th><th>新版</th></tr></thead><tbody id="dist"></tbody></table><p>在同一取样区测 Lab 的 a、b 色度差，越小越接近。眼影取双眼平均。光照、肤色和妆容都会影响这个数值。</p></article>
+<article class="panel"><h3>身份特征余弦相似度</h3><div id="score">未评估</div><p id="scoreText"></p><p>比较原照与结果，范围为 −1 到 1。分数越高，模型提取的特征越相似。分数不能换算成身份概率，也不能独立证明是同一个人。</p></article>
+<article class="panel"><h3>自然度观察</h3><p>拖动对比线，检查牙齿、眼白与唇缘。下方评价由你填写，会一起导出。</p>
+<label class="select">我的观察<select id="natural"><option>尚未观察</option><option>过渡自然</option><option>效果偏弱</option><option>唇部越界</option><option>眼部误涂</option><option>面部偏色</option></select></label>
+<label class="select">本人照角度<select id="angle"><option>未记录</option><option>近正面</option><option>轻微偏转</option><option>明显侧脸</option></select></label>
+</article></div>
+</section>
+<section id="method">
+<div class="section-head"><div><div class="kicker">02　 /　 算法原理</div><h2>把“谁的脸”和“什么妆”分开看</h2></div></div>
+<p>下方四步是理解内容与风格分解的教学示意，点击对照本项目的做法。BeautyGAN 原论文采用双输入、双输出，使用未配对的有妆和无妆照片训练。</p>
+<article class="panel lesson"><div id="steps"><button aria-pressed="true">01　内容编码器</button><button>02　风格编码器</button><button>03　特征融合</button><button>04　生成器重建</button></div>
+<div class="explain"><div><h3>生成式方法的思路</h3><p id="theory"></p></div><div><h3>试妆台实际做了什么</h3><p id="practice"></p></div></div></article>
+<details open><summary>GAN 在哪里用到了人工智能？</summary><p>训练时，生成器尝试合成逼真的妆后人像，判别器学习区分真实照片与生成图，两者交替更新。仅要求图像逼真，无法保证身份和妆色正确。BeautyGAN 还用了局部妆容、感知和循环一致性损失。本项目用预训练模型做关键点定位和可选的人脸特征评估，调色规则由程序设定，没有训练生成器。</p></details>
+<details><summary>从“好像返回了原图”到可以验证的改进</summary><p>第一版主要覆盖下唇，眼部范围靠近眼球，强度还重复衰减。新版圈出双唇并扣掉口腔，在眉毛与上眼缘之间定位眼影，左右面颊分开取样。掩膜边缘向内渐变，强度只应用一次。选择“旧版对照”和“上妆区域”可直接比较。变化热图在压缩前计算，避免把 JPEG 噪声算成妆效。</p></details>
+<details><summary>实际用途、数据采集与失败情况</summary><p>应用场景是拍摄前快速比较几种唇色、眼影和底色。每次换一张参考照即可，无需重新训练。系统只迁移局部色调，无法复刻眼线形状或亮片质感。侧脸、遮挡、强光、眼镜和滤镜都可能造成误差。</p><p>内置人像由 AI 合成，不能当作实地采集。可自己拍摄一张正面和一张轻微侧脸照，固定光线与参考图，分别在 35%、75%、90% 下试验。每次导出无照片、无向量的 CSV，记录失败情况。一个人的结果不代表其他人群。</p></details>
+<details><summary>论文与开源工具</summary><p>实际使用 <a href="https://arxiv.org/abs/1907.06724">MediaPipe Face Mesh</a> 定位与 <a href="https://docs.opencv.org/4.x/d8/d01/group__imgproc__color__conversions.html">OpenCV</a> 调色。可选评估采用 <a href="https://github.com/deepinsight/insightface/tree/master/model_zoo">InsightFace 的轻量 MBF</a> 提取特征，限非商业研究。相关原理见 <a href="https://arxiv.org/abs/1801.07698">ArcFace</a>。课堂拓展阅读有 <a href="https://doi.org/10.1145/3240508.3240618">BeautyGAN</a> 和 <a href="https://li-chongyi.github.io/BeautyREC_files/">BeautyREC</a>。</p></details>
+</section>
+</main><footer class="shell"><span>仿妆实验室　·　非商业课程研究</span><a href="https://hhfree1.github.io/hhh-ai-homework/">返回作业目录 ↗</a></footer>
+</body></html>
