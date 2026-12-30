@@ -22,3 +22,4 @@ node_modules/
 !docs/demo-source.jpg
 !docs/demo-reference.jpg
 !docs/samples/*.jpg
+!docs/samples/lips.png

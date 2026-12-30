@@ -42,6 +42,7 @@ install -d "$release/docs" "$release/models"
 install -d "$release/docs/samples"
 install -m 0644 docs/{index.html,lab.css,lab.js,demo-source.jpg,demo-reference.jpg,preview-35.json,preview-75.json,preview-90.json} "$release/docs/"
 install -m 0644 docs/samples/{before-35,mask-35,sample-35,{after,heat}-{35,75,90}}.jpg "$release/docs/samples/"
+install -m 0644 docs/samples/lips.png "$release/docs/samples/"
 if [[ -f models/w600k_mbf.onnx ]]; then
   install -m 0644 models/w600k_mbf.onnx "$release/models/"
 fi

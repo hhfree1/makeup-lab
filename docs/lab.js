@@ -381,3 +381,25 @@ steps.forEach((button,i)=>button.onclick=()=>{
 });
 steps[0].click();
 restore();check();
+
+// Offline synthetic experiment. The live trial never reads or writes these images.
+const trials = all(".trial-data tbody button");
+trials.forEach((button, index) => {
+  button.closest("tr").addEventListener("click", () => {
+    trials.forEach(item => item.setAttribute("aria-pressed", item === button));
+    $("lipCrop").style.backgroundPositionX = (40 + 20 * index) + "%";
+    $("lipLabel").textContent = button.querySelector("b").textContent + " · " + button.lastChild.textContent;
+  });
+});
+// Coordinates in the 144 x 80 crops from research_lips.py, first core then rim.
+all(".lip-photos .crop").forEach((crop, index) => {
+  const xs = index === 1 ? [56, 87] : [57, 87];
+  const ys = index === 1 ? [26, 50, 18, 60] : [27, 49, 20, 58];
+  for (const y of ys) for (const x of xs) {
+    const dot = document.createElement("span");
+    dot.style.left = (x + .5) / 144 * 100 + "%";
+    dot.style.top = (y + .5) / 80 * 100 + "%";
+    crop.append(dot);
+  }
+});
+$("showSites").onchange = () => document.querySelector(".lip-photos").classList.toggle("sites-on", $("showSites").checked);
