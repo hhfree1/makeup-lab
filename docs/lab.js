@@ -43,6 +43,7 @@ function empty(note) {
   $("dist").replaceChildren();
   $("scale").hidden = true;
   $("angle").selectedIndex = $("natural").selectedIndex = 0;
+  showWalk();
 }
 function split() {
   const ratio = Number($("split").value) / 100;
@@ -79,10 +80,73 @@ function view(name) {
   split();
 }
 all("#views button").forEach(b => b.onclick = () => view(b.dataset.mode));
-all("[data-jump]").forEach(button => button.onclick = () => {
-  if (!result) { message("先生成试妆，即可查看对应区域。"); $("generate").focus(); return; }
-  view(button.dataset.jump);
-  $("views").scrollIntoView({block:"start"});
+// Use the same response as the viewer. These controls never submit a new photo.
+const walkSteps = [
+  {
+    title:"先在两张照片里分别找五官", tool:"MediaPipe Face Mesh · 预训练模型",
+    text:"模型分别预测本人和参考照的面部关键点。程序把点换算成各自照片上的像素坐标，沿着这些点就能找到眼睑、双唇和脸部轮廓。",
+    images:["before","mask"], labels:["本人原照","白点 · 部分关键点"],
+    fact:m=>"本次在本人照上定位了 "+m.landmarks+" 个点。即使两张脸大小不同，上妆位置仍由本人的五官决定。",
+    code:"makeup.py#L37-L48"
+  },
+  {
+    title:"从参考照取色，按本人轮廓圈区", tool:"OpenCV · 画区域　NumPy · 统计颜色",
+    text:"OpenCV 把关键点连成轮廓并填充，得到限定取色和上妆范围的“掩膜”。NumPy 排除过亮、过暗的像素，分别算出两张脸各区域的色度中位数。",
+    images:["sample","mask"], labels:["参考照 · 从哪里取色","本人照 · 在哪里上妆"],
+    fact:()=>"粉色标出唇部，蓝色标出眼睑。金色在参考照上是双颊取样区，在本人照上是底妆区。",
+    code:"makeup.py#L51-L95"
+  },
+  {
+    title:"保留原来的明暗，局部改变颜色", tool:"OpenCV · 颜色转换　NumPy · 加权融合",
+    text:"OpenCV 把颜色转到 Lab 空间，保留原照亮度 L。NumPy 按两图的色度差调整 a、b 两个通道。嘴唇比底妆上色更重，靠近轮廓时逐渐减弱。",
+    images:["after","heat"], labels:["试妆结果","变化热图 · 越亮变化越大"],
+    fact:m=>"本次强度 "+Math.round(m.strength*100)+"%，压缩前有 "+m.changed_pixels.toLocaleString()+" 个像素发生变化。热图标出改色位置，不能单独判断妆容是否自然。",
+    code:"makeup.py#L97-L112"
+  },
+  {
+    title:"比较妆前与妆后的人脸特征", tool:"InsightFace MBF · 可选的预训练模型",
+    text:"开启评估后，OpenCV 用眼睛、鼻尖和嘴角的五个点对齐原照与妆后照。模型为每张脸提取 512 维特征，再算两个向量的余弦相似度。",
+    images:["before","after"], labels:["本人原照","本人试妆后"],
+    fact:m=>m.cosine == null ? $("scoreText").textContent+" 关闭这一步仍然可以试妆。" :
+      "本次余弦值为 "+m.cosine.toFixed(5)+"。它只衡量特征的相似程度，不能证明身份，也不参与上色。",
+    code:"identity.py#L28-L50"
+  }
+];
+let walkIndex = 0;
+const walkButtons = all(".walk-nav button");
+function showWalk(index=walkIndex) {
+  walkIndex=index;
+  const step=walkSteps[index];
+  walkButtons.forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+  $("walkTool").textContent=step.tool;
+  $("walkTitle").textContent=step.title;
+  $("walkText").textContent=step.text;
+  $("walkCode").href="https://github.com/hhfree1/makeup-lab/blob/main/"+step.code;
+  $("walkNext").textContent=index===3 ? "查看效果评估 ↓" : "下一步 →";
+  $("walkSource").textContent=result ? (preset ? "AI 合成图 · 预计算 · "+Math.round(result.metrics.strength*100)+"%" : $("origin").textContent+" · "+type()) : "尚未生成";
+  $("walkImages").hidden=!result;
+  $("walkEmpty").hidden=!!result;
+  $("walkFact").hidden=!result;
+  $("walkFact").textContent=result ? step.fact(result.metrics) : "";
+  ["A","B"].forEach((suffix,i)=>{
+    const img=$("walk"+suffix);
+    const label=step.labels[i];
+    $("cap"+suffix).textContent=label;
+    img.alt=label;
+    const slot=step.images[i]==="sample" ? 1 : 0;
+    img.classList.toggle("portrait",photos[slot]===samples[slot]);
+    if (result) img.src=result.images[step.images[i]];
+    else img.removeAttribute("src");
+  });
+}
+walkButtons.forEach((b,i)=>b.onclick=()=>showWalk(i));
+$("walkNext").onclick=()=>{
+  if (walkIndex===3) $("report").scrollIntoView({block:"start"});
+  else showWalk(walkIndex+1);
+};
+all("[data-step]").forEach(button=>button.onclick=()=>{
+  showWalk(Number(button.dataset.step));
+  $("process").scrollIntoView({block:"start"});
 });
 const regions = ["唇部", "眼影", "面颊"];
 function display(data, cached) {
@@ -124,6 +188,7 @@ function display(data, cached) {
   $("scoreText").textContent = ({off:"本次未开启身份评估。",failed:"本次无法可靠对齐人脸。",unavailable:"此服务未加载评估模型。"})[m.identity] ||
     "两组 512 维特征的余弦值";
   view("compare");
+  showWalk();
 }
 function strengthUI() {
   const val = Number($("strength").value);
@@ -248,6 +313,7 @@ $("evaluate").onchange = () => {
     $("score").textContent = "未评估";
     $("scale").hidden = true;
     $("scoreText").textContent = "已关闭并清除本页分数。";
+    showWalk();
   }
   message("身份评估选项将在下一次生成时生效。");
 };
@@ -381,6 +447,58 @@ steps.forEach((button,i)=>button.onclick=()=>{
 });
 steps[0].click();
 restore();check();
+
+// Concept illustration only. Both eyes share the same gradient in relative
+// coordinates. Moving the lid or brow changes the space available for shadow.
+function drawEye(svg,tilt,gap) {
+  const id=svg.id;
+  const tail=100-tilt;
+  const lid="M32 106 C84 60 158 65 224 "+tail;
+  const outline=lid+" Q124 "+(157-tilt*.35)+" 32 106Z";
+  const arch="M30 "+(104-gap)+" C86 "+(63-gap)+" 166 "+(66-gap)+" 234 "+(tail-gap*.86);
+  const layer=depth=>lid+" L237 "+(tail-depth*.38)+" C164 "+(65-depth*.7)+" 82 "+(60-depth*.48)+" 32 106Z";
+  // Inputs are bounded numbers from the two sliders, never user-supplied markup.
+  svg.innerHTML=`
+    <defs>
+      <linearGradient id="${id}-shade">
+        <stop stop-color="#f4c8b6"/><stop offset=".48" stop-color="#d77e7e"/>
+        <stop offset=".94" stop-color="#94304f"/><stop offset="1" stop-color="#ae5561"/>
+      </linearGradient>
+      <radialGradient id="${id}-iris"><stop stop-color="#23191e"/><stop offset=".8" stop-color="#82523c"/><stop offset="1" stop-color="#402b2b"/></radialGradient>
+      <clipPath id="${id}-inside"><path d="${outline}"/></clipPath>
+    </defs>
+    <path d="${arch}" fill="none" stroke="#624339" stroke-width="6"/>
+    <path d="${arch} Q169 ${46-gap} 83 ${78-gap} Q50 ${92-gap} 30 ${111-gap}Z" fill="#624339"/>
+    ${[1,.82,.62,.4,.22].map(f=>'<path d="'+layer(gap*f)+'" fill="url(#'+id+'-shade)" opacity=".36"/>').join("")}
+    <path d="${outline}" fill="#fffdfb" stroke="#bd8278" stroke-width="1.5"/>
+    <g clip-path="url(#${id}-inside)">
+      <circle cx="125" cy="96" r="33" fill="url(#${id}-iris)"/>
+      <circle cx="125" cy="96" r="16" fill="#2f2022"/>
+      <circle cx="116" cy="89" r="6" fill="white"/>
+      <circle cx="137" cy="106" r="3" fill="#efc9ac"/>
+    </g>
+    <path d="${lid} l12 -4" fill="none" stroke="#3e252a" stroke-width="3.7"/>
+    <path d="M193 ${tail*.64+24} l8 -8 M208 ${tail*.83+11} l10 -8 M219 ${tail-2} l12 -8" fill="none" stroke="#3e252a" stroke-width="2.6"/>
+    <path d="M36 108 Q57 127 88 129" fill="none" stroke="#daa294" stroke-width="1.5"/>`;
+}
+function updateEye(){
+  const tilt=Number($("eyeTilt").value), gap=Number($("eyeGap").value);
+  for(const [input,output,word] of [
+    ["eyeTilt","tiltText",tilt>3?"上扬":tilt< -3?"下垂":"平缓"],
+    ["eyeGap","gapText",gap<36?"较窄":gap>48?"较宽":"适中"]
+  ]) {
+    $(output).textContent=word;
+    $(input).setAttribute("aria-valuetext",word);
+  }
+  drawEye($("fittedEye"),tilt,gap);
+}
+drawEye($("referenceEye"),0,42);
+updateEye();
+$("eyeTilt").oninput=$("eyeGap").oninput=updateEye;
+if (location.hash==="#lipStudy") $("lipStudy").open=true;
+window.addEventListener("hashchange",()=>{
+  if(location.hash==="#lipStudy") $("lipStudy").open=true;
+});
 
 // Offline synthetic experiment. The live trial never reads or writes these images.
 const trials = all(".trial-data tbody button");

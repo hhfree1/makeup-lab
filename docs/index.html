@@ -9,8 +9,8 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="./samples/before-35.jpg" as="image">
 <link rel="preload" href="./samples/after-75.jpg" as="image">
-<link rel="stylesheet" href="./lab.css?v=5">
-<script src="./lab.js?v=5" defer></script>
+<link rel="stylesheet" href="./lab.css?v=6">
+<script src="./lab.js?v=6" defer></script>
 </head>
 <body>
 <svg width="0" height="0" class="defs" aria-hidden="true"><defs>
@@ -38,24 +38,24 @@
 <a href="https://hhfree1.github.io/hhh-ai-homework/" class="brand" title="返回作业目录">
 <svg viewBox="0 0 44 44" class="logo" aria-hidden="true"><g transform="translate(22 22) rotate(24)"><ellipse rx="8" ry="20"/><ellipse rx="8" ry="20" transform="rotate(60)"/><ellipse rx="8" ry="20" transform="rotate(120)"/></g></svg>
 仿妆实验室</a>
-<nav><a href="#studio">试妆台</a><a href="#report">效果评估</a><a href="#system">网站实现</a><a href="#method">方法选择</a><a href="#research">拓展实验</a></nav>
+<nav><a href="#studio">试妆台</a><a href="#process">实验过程</a><a href="#report">效果评估</a><a href="#research">适配构想</a><a href="#method">方法选择</a><a href="#system">网站实现</a></nav>
 <a class="repo" href="https://github.com/hhfree1/makeup-lab" target="_blank" rel="noopener">GitHub <svg><use href="#arrow"/></svg></a>
 </div></header>
 <main class="shell">
 <section id="studio">
 <div class="heading">
   <div class="lead">
-    <div class="kicker">人工智能概论　 /　 作业 03</div>
-    <h1>AI 仿妆与人脸特征评估</h1>
-    <p>将参考照的<strong>唇色、眼影和底色</strong>迁到自拍，评估妆前妆后的<strong>人脸特征相似度</strong>。</p>
-    <div class="shortcuts"><a href="#system">阿里云后端</a><a href="#method">与 BeautyGAN 对比</a><a href="#research">唇色实验</a></div>
+    <div class="kicker">人工智能概论　 /　 作业 03　 /　 AI 仿妆</div>
+    <h1>让参考妆容适合本人的五官</h1>
+    <p>试妆台已能沿本人的五官轮廓迁移<strong>唇色、眼影和底色</strong>。我想再进一步，让妆容的<strong>位置、范围和浓淡</strong>随眼形、唇形和脸型调整。</p>
+    <div class="shortcuts"><a href="#process">实验过程</a><a href="#research">我的适配构想</a><a href="#system">阿里云后端</a></div>
   </div>
   <div class="pipeline" aria-label="实验方法">
-    <button data-jump="mask"><svg aria-hidden="true"><use href="#face"/></svg><b>定位五官</b><span>MediaPipe</span></button>
+    <button data-step="0"><svg aria-hidden="true"><use href="#face"/></svg><b>定位五官</b><span>MediaPipe</span></button>
     <svg aria-hidden="true"><use href="#forward"/></svg>
-    <button data-jump="heat"><svg aria-hidden="true"><use href="#makeup"/></svg><b>局部调色</b><span>OpenCV</span></button>
+    <button data-step="2"><svg aria-hidden="true"><use href="#makeup"/></svg><b>局部调色</b><span>OpenCV</span></button>
     <svg aria-hidden="true"><use href="#forward"/></svg>
-    <a href="#report"><svg aria-hidden="true"><use href="#verify"/></svg><b>特征对比</b><span>InsightFace</span></a>
+    <button data-step="3"><svg aria-hidden="true"><use href="#verify"/></svg><b>特征对比</b><span>InsightFace</span></button>
   </div>
 </div>
 <div class="bench">
@@ -92,8 +92,33 @@
 </div>
 </section>
 <div class="studio-note"><span id="service" role="status">正在连接服务</span><span>教学演示使用局部调色，未运行 BeautyGAN。</span></div>
+<section id="process">
+<div class="section-head"><h2><i>01</i>一次试妆的完整过程</h2><span id="walkSource"></span></div>
+<div class="walk panel">
+<div class="walk-nav" role="group" aria-label="选择实验步骤">
+<button aria-pressed="true"><b>1</b>定位五官<span>MediaPipe</span></button>
+<button aria-pressed="false"><b>2</b>圈区取色<span>OpenCV · NumPy</span></button>
+<button aria-pressed="false"><b>3</b>局部上色<span>OpenCV · NumPy</span></button>
+<button aria-pressed="false"><b>4</b>比较特征<span>InsightFace</span></button>
+</div>
+<div class="walk-body">
+<div class="walk-images" id="walkImages">
+<figure><img id="walkA" alt=""><figcaption id="capA"></figcaption></figure>
+<figure><img id="walkB" alt=""><figcaption id="capB"></figcaption></figure>
+</div>
+<div class="walk-empty" id="walkEmpty" hidden><svg aria-hidden="true"><use href="#face"/></svg><span>生成试妆后，在这里查看对应的过程图。</span><a href="#studio">回到试妆台 ↑</a></div>
+<div class="walk-info" aria-live="polite">
+<div id="walkTool"></div>
+<h3 id="walkTitle"></h3>
+<p id="walkText"></p>
+<p id="walkFact"></p>
+<div class="walk-links"><a id="walkCode" class="study-link" href="https://github.com/hhfree1/makeup-lab/blob/main/makeup.py">查看代码 ↗</a><button id="walkNext">下一步 →</button></div>
+</div>
+</div>
+</div>
+</section>
 <section id="report">
-<div class="section-head"><h2><i>01</i>试妆效果</h2><button class="outline" id="csv" disabled><svg><use href="#download"/></svg>导出 CSV</button></div>
+<div class="section-head"><h2><i>02</i>试妆效果</h2><button class="outline" id="csv" disabled><svg><use href="#download"/></svg>导出 CSV</button></div>
 <p id="meta" aria-live="polite">生成后显示本次数据</p>
 <div class="results">
 <article class="panel colors">
@@ -115,56 +140,38 @@
 </article></div>
 <p class="reason"><strong>我的判断</strong>直接返回原照，也能得到很高的相似度。所以我把妆色、本人特征和自然度分开看。</p>
 </section>
-<section id="system">
-<div class="section-head"><h2><i>02</i>网页与云端的分工</h2></div>
-<div class="architecture panel">
-<article><svg aria-hidden="true"><use href="#browser"/></svg>
-<h3>网页前端</h3><b>GitHub Pages</b><p>前端是你在浏览器里操作的界面，负责选图、调强度和展示结果。</p>
-<span>HTML · CSS · JavaScript</span></article>
-<div class="exchange">
-<strong>HTTPS 接口</strong>
-<div>照片与强度<svg aria-hidden="true"><use href="#forward"/></svg></div>
-<div><svg aria-hidden="true"><use href="#forward"/></svg>图片与指标</div>
-</div>
-<article><svg aria-hidden="true"><use href="#cloud"/></svg>
-<h3>云端后端</h3><b>阿里云 ECS</b><p>后端是处理请求的程序。我把它部署在云服务器上，用 CPU 完成定位、调色和特征比较。</p>
-<span>Python · FastAPI · Uvicorn · Nginx</span></article>
-</div>
-<div class="database"><svg aria-hidden="true"><use href="#db"/></svg><div><h3>数据库 <span>本实验未使用</span></h3>
-<p>数据库用于长期保存和查询记录。试妆只需当次输入，应用不保存人脸照片或特征向量。CSV 由浏览器下载到你的设备。</p></div></div>
-</section>
-<section id="method">
-<div class="section-head"><h2><i>03</i>BeautyGAN 与局部试色</h2></div>
-<p class="choice">我希望用 <strong>2 核 CPU</strong> 现场演示，还能看清改色范围。为避免收集大量人脸训练生成器，我用预训练模型定位五官，再按区域调色。</p>
-<div class="panel comparison">
-<table aria-label="BeautyGAN 论文与本作业的技术路线对比">
-<thead><tr><th scope="col">对比</th><th scope="col">BeautyGAN <small>论文</small></th><th scope="col">局部试色 <small>本作业</small></th></tr></thead>
-<tbody>
-<tr><th scope="row">训练</th><td>用未配对的素颜照和带妆照训练生成器</td><td>直接用预训练模型，无需自行训练</td></tr>
-<tr><th scope="row">上妆</th><td>用局部颜色分布指导生成器合成妆后图</td><td>OpenCV 按区域取色，调整原照色度</td></tr>
-<tr><th scope="row">保真</th><td>训练时加入感知损失和循环一致性损失</td><td>保持五官位置和明暗，再比较人脸特征</td></tr>
-<tr><th scope="row">局限</th><td>生成效果受训练数据影响</td><td>难以复刻眼线形状和口红光泽</td></tr>
-</tbody></table>
-</div>
-<details class="principles">
-<summary>交互图解 · 内容与风格如何结合</summary>
-<p>GAN 训练时，生成器合成图像，判别器判断真假。两者交替学习。以下四步用来理解内容与风格的分工，简化了论文中的网络结构。</p>
-<div class="panel lesson"><div id="steps"><button aria-pressed="true">内容编码</button><button>风格编码</button><button>特征融合</button><button>生成器重建</button></div>
-<div class="explain"><div><h3>生成式方法</h3><p id="theory"></p></div><div><h3>我的实现</h3><p id="practice"></p></div></div></div>
-</details>
-<h3 class="route-title">我的学习与实验路线</h3>
-<ol class="route">
-<li><b>读教材</b><span>分清要保留的人脸<br>和要迁移的妆色</span></li>
-<li><b>看取色范围</b><span>扩大唇部选区<br>可能混入肤色</span></li>
-<li><b>做对照实验</b><span>固定两张图和强度<br>分别改变分区和权重</span></li>
-<li><b>分开评估</b><span>量色距、比人脸特征<br>再看唇缘是否自然</span></li>
-</ol>
-</section>
 <section id="research">
-<div class="section-head"><h2><i>04</i>拓展实验 · 唇色分区</h2><a class="study-link" href="https://github.com/hhfree1/makeup-lab/blob/main/research_lips.py">实验源码 ↗</a></div>
+<div class="section-head"><h2><i>03</i>同一套妆，怎样适合不同的脸？</h2></div>
+<p class="choice">现在每个区域只取一种代表色，容易丢掉<strong>眼影的渐变、腮红的走向、唇线的深浅</strong>。我想让这些细节随本人的五官调整。</p>
+<div class="panel tree" id="future">
+<div class="root-goal"><svg aria-hidden="true"><use href="#face"/></svg><b>我的适配构想</b><span>保留本人的五官与明暗</span></div>
+<ul>
+<li><b>划分区域</b><span>用关键点把两张脸分别划成 n 个对应小区，记录各区的妆色和浓淡。</span></li>
+<li><b>匹配位置</b><span>眼尾对眼尾，颧骨对颧骨。按本人五官的间距和方向缩放、旋转妆色分布。</span></li>
+<li><b>分配权重</b><span>保留刻意画深的唇线，在遮挡或定位不准的区域减弱上色。</span></li>
+</ul>
+</div>
+<div class="panel concept">
+<div class="concept-copy">
+<div class="concept-tag">构想示意 · 尚未接入照片试妆</div>
+<h3>让眼影跟着眼形走</h3>
+<p>参考妆眼头浅、眼尾深。拖动滑块，观察右图的眼影怎样随眉眼间距收放，深色怎样跟随眼尾。</p>
+<div class="geometry"><label for="eyeTilt">眼尾高低</label><input id="eyeTilt" type="range" min="-18" max="18" value="12"><output for="eyeTilt" id="tiltText">上扬</output></div>
+<div class="geometry"><label for="eyeGap">眉眼间距</label><input id="eyeGap" type="range" min="24" max="60" value="32"><output for="eyeGap" id="gapText">较窄</output></div>
+</div>
+<div class="eye-pair">
+<figure><svg viewBox="0 0 260 160" id="referenceEye" role="img" aria-label="参考眼妆，眼头浅眼尾深"></svg><figcaption>参考眼妆</figcaption></figure>
+<svg aria-hidden="true"><use href="#forward"/></svg>
+<figure><svg viewBox="0 0 260 160" id="fittedEye" role="img" aria-label="随滑块改变眼形与上色位置的示意图"></svg><figcaption>按眼形调整</figcaption></figure>
+</div>
+</div>
+<p class="reason"><strong>我会怎样验证</strong>固定参考妆和整体强度，换不同眼形、唇形和脸型的照片。比较重点妆色的位置、人脸特征相似度，再请观察者在不知道方案的情况下判断自然度。</p>
+<details id="lipStudy">
+<summary>局部验证 · 唇部分区与减权的四组对照</summary>
+<p>目前只用一对合成图检验了分区和减权的影响。这个小实验还无法说明整套妆容能否适配不同脸型。</p>
 <p class="choice">我想知道，<strong>分开提取唇心和唇缘的颜色</strong>能否更像参考妆，<strong>减轻唇缘上色力度</strong>能否让过渡更自然。</p>
 <div class="panel study">
-<div class="study-head"><b>一对 AI 合成图 · 固定强度 75%</b><label class="check"><input type="checkbox" id="showSites">显示测量点<span>红点为唇心，白点为唇缘</span></label></div>
+<div class="study-head"><b>固定强度 75%　<a class="study-link" href="https://github.com/hhfree1/makeup-lab/blob/main/research_lips.py">实验源码 ↗</a></b><label class="check"><input type="checkbox" id="showSites">显示测量点<span>红点为唇心，白点为唇缘</span></label></div>
 <div class="study-grid">
 <div class="lip-photos">
 <figure><div class="crop" role="img" aria-label="合成原照的唇部"></div><figcaption>原照</figcaption></figure>
@@ -190,18 +197,53 @@
 </details>
 </div>
 <p class="reason"><strong>这次的发现</strong>单独分区没有提高配色准确度。对比 A 和 C，减权后余弦略升，唇缘色距却从 <b>7.90</b> 增至 <b>15.58</b>。自然度仍需看图判断。</p>
+<p class="next-trial">这次结果提醒我，统一减弱边缘也会抹淡刻意画出的唇线。以后要区分妆容本来的设计和定位误差。</p>
+</details>
 </section>
-<section id="future">
-<div class="section-head"><h2><i>05</i>我想做的试妆工具</h2></div>
-<div class="panel tree">
-<div class="root-goal"><svg aria-hidden="true"><use href="#face"/></svg><b>转头、微笑、换光线</b><span>妆容依然贴合本人</span></div>
-<ul>
-<li><b>分区可控</b><span>按妆容保留深色唇线，或淡化边缘</span><em>本次探索</em></li>
-<li><b>表情跟随</b><span>张嘴或转头时，口红避开牙齿</span><em>待验证</em></li>
-<li><b>光泽可调</b><span>同一支口红，切换哑光和水润质感</span><em>待研究</em></li>
-</ul>
+<section id="method">
+<div class="section-head"><h2><i>04</i>BeautyGAN 与局部试色</h2></div>
+<p class="choice">我希望用 <strong>2 核 CPU</strong> 现场演示，还能看清改色范围。为避免收集大量人脸训练生成器，我用预训练模型定位五官，再按区域调色。</p>
+<div class="panel comparison">
+<table aria-label="BeautyGAN 论文与本作业的技术路线对比">
+<thead><tr><th scope="col">对比</th><th scope="col">BeautyGAN <small>论文</small></th><th scope="col">局部试色 <small>本作业</small></th></tr></thead>
+<tbody>
+<tr><th scope="row">训练</th><td>用未配对的素颜照和带妆照训练生成器</td><td>直接用预训练模型，无需自行训练</td></tr>
+<tr><th scope="row">上妆</th><td>用局部颜色分布指导生成器合成妆后图</td><td>OpenCV 按区域取色，调整原照色度</td></tr>
+<tr><th scope="row">保真</th><td>训练时加入感知损失和循环一致性损失</td><td>保持五官位置和明暗，再比较人脸特征</td></tr>
+<tr><th scope="row">局限</th><td>生成效果受训练数据影响</td><td>难以复刻眼线形状和口红光泽</td></tr>
+</tbody></table>
 </div>
-<p class="next-trial">这对样例提示我，统一减弱唇缘可能丢掉妆容细节。下一步我想对比深色唇线和渐变唇妆，尝试只在定位不准的地方减弱上色。</p>
+<details class="principles">
+<summary>交互图解 · 内容与风格如何结合</summary>
+<p>GAN 训练时，生成器合成图像，判别器判断真假。两者交替学习。以下四步用来理解内容与风格的分工，简化了论文中的网络结构。</p>
+<div class="panel lesson"><div id="steps"><button aria-pressed="true">内容编码</button><button>风格编码</button><button>特征融合</button><button>生成器重建</button></div>
+<div class="explain"><div><h3>生成式方法</h3><p id="theory"></p></div><div><h3>我的实现</h3><p id="practice"></p></div></div></div>
+</details>
+<h3 class="route-title">我的学习与实验路线</h3>
+<ol class="route">
+<li><b>读教材</b><span>分清要保留的人脸<br>和要迁移的妆色</span></li>
+<li><b>做出原型</b><span>从参考照取色<br>沿本人的轮廓上妆</span></li>
+<li><b>发现局限</b><span>一块区域取一种颜色<br>会丢失局部浓淡变化</span></li>
+<li><b>提出构想</b><span>各部位分别找对应位置<br>再按五官调整范围和力度</span></li>
+</ol>
+</section>
+<section id="system">
+<div class="section-head"><h2><i>05</i>网页与云端的分工</h2></div>
+<div class="architecture panel">
+<article><svg aria-hidden="true"><use href="#browser"/></svg>
+<h3>网页前端</h3><b>GitHub Pages</b><p>前端是你在浏览器里操作的界面，负责选图、调强度和展示结果。</p>
+<span>HTML · CSS · JavaScript</span></article>
+<div class="exchange">
+<strong>HTTPS 接口</strong>
+<div>照片与强度<svg aria-hidden="true"><use href="#forward"/></svg></div>
+<div><svg aria-hidden="true"><use href="#forward"/></svg>图片与指标</div>
+</div>
+<article><svg aria-hidden="true"><use href="#cloud"/></svg>
+<h3>云端后端</h3><b>阿里云 ECS</b><p>后端是处理请求的程序。我把它部署在云服务器上，用 CPU 完成定位、调色和特征比较。</p>
+<span>Python · FastAPI · Uvicorn · Nginx</span></article>
+</div>
+<div class="database"><svg aria-hidden="true"><use href="#db"/></svg><div><h3>数据库 <span>本实验未使用</span></h3>
+<p>数据库用于长期保存和查询记录。试妆只需当次输入，应用不保存人脸照片或特征向量。CSV 由浏览器下载到你的设备。</p></div></div>
 <div class="refs"><b>论文与工具</b><a href="https://doi.org/10.1145/3240508.3240618">BeautyGAN</a><a href="https://arxiv.org/abs/1907.06724">Face Mesh</a><a href="https://docs.opencv.org/4.x/d8/d01/group__imgproc__color__conversions.html">OpenCV</a><a href="https://github.com/deepinsight/insightface/tree/master/model_zoo">InsightFace MBF</a><a href="https://arxiv.org/abs/1801.07698">ArcFace</a><a href="https://openaccess.thecvf.com/content_CVPR_2020/papers/Jiang_PSGAN_Pose_and_Expression_Robust_Spatial-Aware_GAN_for_Customizable_Makeup_CVPR_2020_paper.pdf">PSGAN · 姿态与表情</a><a href="https://www.cv-foundation.org/openaccess/content_cvpr_2015/papers/Li_Simulating_Makeup_Through_2015_CVPR_paper.pdf">光照与材质模拟</a></div>
 </section>
 </main><footer class="shell"><span>仿妆实验室　·　非商业课程研究</span><a href="https://hhfree1.github.io/hhh-ai-homework/">返回作业目录 ↗</a></footer>
