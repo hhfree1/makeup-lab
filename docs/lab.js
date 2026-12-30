@@ -473,9 +473,10 @@ steps.forEach((button,i)=>button.onclick=()=>{
 steps[0].click();
 restore();check();
 
-// Concept illustration only. Both eyes share the same gradient in relative
-// coordinates. Moving the lid or brow changes the space available for shadow.
-function drawEye(svg,tilt,gap) {
+// Illustration only. One swatch across the lid or three relative colour anchors.
+// The same geometric feathering applies to either choice.
+let zoneCount=3;
+function drawEye(svg,tilt,gap,zones=3) {
   const id=svg.id;
   const tail=100-tilt;
   const lid="M32 106 C84 60 158 65 224 "+tail;
@@ -486,8 +487,8 @@ function drawEye(svg,tilt,gap) {
   svg.innerHTML=`
     <defs>
       <linearGradient id="${id}-shade">
-        <stop stop-color="#f4c8b6"/><stop offset=".48" stop-color="#d77e7e"/>
-        <stop offset=".94" stop-color="#94304f"/><stop offset="1" stop-color="#ae5561"/>
+        <stop stop-color="${zones===1?'#d77e7e':'#f4c8b6'}"/><stop offset=".5" stop-color="#d77e7e"/>
+        <stop offset=".88" stop-color="${zones===1?'#d77e7e':'#94304f'}"/>
       </linearGradient>
       <radialGradient id="${id}-iris"><stop stop-color="#23191e"/><stop offset=".8" stop-color="#82523c"/><stop offset="1" stop-color="#402b2b"/></radialGradient>
       <clipPath id="${id}-inside"><path d="${outline}"/></clipPath>
@@ -515,11 +516,21 @@ function updateEye(){
     $(output).textContent=word;
     $(input).setAttribute("aria-valuetext",word);
   }
-  drawEye($("fittedEye"),tilt,gap);
+  drawEye($("fittedEye"),tilt,gap,zoneCount);
 }
 drawEye($("referenceEye"),0,42);
 updateEye();
 $("eyeTilt").oninput=$("eyeGap").oninput=updateEye;
+const zoneButtons=all("[data-zones]");
+zoneButtons.forEach(button=>button.onclick=()=>{
+  zoneCount=Number(button.dataset.zones);
+  zoneButtons.forEach(item=>item.setAttribute("aria-pressed",item===button));
+  $("zoneCaption").textContent="本人眼形 · "+zoneCount+" 区";
+  $("zoneHint").textContent=zoneCount===1
+    ? "整个眼睑共用一种色调。即使上色范围贴合眼形，眼尾加深的画法也丢失了。"
+    : "眼头、眼中、眼尾分别对应。拖动滑块，观察深色怎样随眼尾移动。";
+  updateEye();
+});
 // Preserve deep links, including a second click after the reader closes the panel.
 function openDetail(hash) {
   if (hash==="#process" || hash==="#lipStudy") $(hash.slice(1)).open=true;

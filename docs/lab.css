@@ -167,7 +167,33 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;backgroun
 .comparison td:last-child{background:#fcf4f4}
 .principles summary{cursor:pointer;font-weight:600;padding:7px 0}
 .principles>p{color:var(--muted);margin:8px 0}
-.proposal-title{margin:24px 0 0}
+.proposal-title{margin:28px 0 8px;font-size:22px}
+.position-test{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:5%;padding:22px 28px;margin-top:18px}
+.position-test h3,.correspondence h3{font-weight:650;font-size:21px}
+.position-test p,.correspondence p{color:#594147}
+.position-test .impact{margin-top:10px}
+.position-test strong,.correspondence strong{color:var(--berry)}
+.swatch-test table{width:100%;text-align:center;border-spacing:5px 7px;font-variant-numeric:tabular-nums}
+.swatch-test thead{color:var(--muted)}
+.swatch-test th{font-size:16px;font-weight:600}
+.swatch-test td{width:17%;padding:0}
+.swatch-test td:last-child{width:26%;white-space:nowrap;background:var(--blush);border-radius:9px;color:var(--berry);font-weight:650}
+.swatch-test td span{display:block;padding:9px 0;border-radius:9px;font-weight:600}
+.light-tone{background:#f4c8b6;color:#572e2d}
+.mid-tone{background:#d77e7e;color:#36151d}
+.dark-tone{background:#94304f;color:white}
+.swatch-note{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;margin:4px 6px 0;color:var(--muted);font-size:15px}
+#research .swatch-note a,#research .correspondence a{margin:0;font-size:15px}
+.correspondence{margin:20px 0;padding:20px 28px;border-radius:18px;background:#f3e7e5}
+.correspondence .section-head{margin:0 0 8px}
+.correspondence h3{margin:0}
+.matching-pair{display:grid;grid-template-columns:1fr 1fr;gap:4%;margin-top:14px}
+.matching-pair p{padding-left:16px;border-left:2px solid #c98495}
+.matching-pair strong{display:block;margin-bottom:4px}
+.zone-controls{display:flex;gap:6px;margin:10px 0;border-radius:12px;background:#f8f3f0;padding:4px}
+.zone-controls button{padding:8px 2px;flex:1;font-size:16px;border-radius:9px}
+.zone-controls button[aria-pressed=true]{color:white;background:var(--berry)}
+#zoneHint{font-size:16px;min-height:3.3em}
 .tree b{font-size:19px}
 .tree{display:grid;grid-template-columns:31% 1fr;align-items:center;gap:0;padding:26px 32px;margin:20px 0}
 .root-goal{display:grid;justify-items:center;margin-right:60px;position:relative}
@@ -216,6 +242,8 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:9px;backgroun
 .refs a,footer a{color:var(--berry);text-decoration:underline;text-underline-offset:4px}
 footer{padding:24px 0 38px;border-top:1px solid var(--line);font-size:15px}
 @media(max-width:1050px){
+  .position-test{grid-template-columns:1fr 1.25fr;gap:18px;padding:20px}
+  .position-test p,.matching-pair p,.zone-controls button{font-size:16px}
 .trial-data :is(td,th){padding:11px 6px}.trial-data table{font-size:16px}
 .comparison :is(th,td){padding:12px 14px}
 .tree{padding:20px;grid-template-columns:32% 1fr}.tree li{gap:10px;padding:12px;font-size:16px}
@@ -230,6 +258,9 @@ nav{gap:24px}
 .architecture{grid-template-columns:1fr 135px 1fr;gap:22px;padding:24px}
 }
 @media(max-width:845px){
+  .position-test,.matching-pair{grid-template-columns:1fr;gap:16px}
+  .correspondence{padding:18px 20px}
+  #zoneHint{min-height:0}
 .study-grid{display:grid;gap:16px}.trial-data,.lip-photos{width:100%}
 .lip-photos{grid-template-columns:1fr 1fr 1.5fr;align-items:end}.selected-lip{grid-column:auto}
 .shell{width:min(93%,675px)}.bar{height:66px}.brand{font-size:19px}.logo{width:32px;height:32px}
@@ -261,6 +292,17 @@ nav{gap:12px;font-size:14px}.repo{font-size:15px}
 .database{padding:18px;align-items:start;gap:10px}.database>svg{padding:3px;width:35px;height:35px}
 }
 @media(max-width:650px){
+  .position-test,.correspondence{padding:16px;gap:10px}
+  .position-test h3,.correspondence h3{font-size:18px}
+  .swatch-test table{border-spacing:3px 5px;font-size:14px}
+  .swatch-test th,.swatch-note,#research .swatch-note a{font-size:14px}
+  .swatch-test td{width:16%}
+  .swatch-test td:last-child{width:30%}
+  .swatch-test td span{padding:7px 0}
+  .zone-controls button{font-size:15px}
+  .matching-pair p{padding-left:10px}
+  .correspondence .section-head{gap:3px}
+  .correspondence>p{font-size:16px}
 .study{padding:16px 12px 8px}.study-grid{gap:8px}.study-head{margin-bottom:12px;font-size:16px}
 .trial-data table{font-size:15px}.trial-data :is(td,th){padding:12px 2px}.trial-data th:first-child{padding-left:3px}
 .trial-data thead th:not(:first-child){word-break:keep-all;text-wrap:balance}

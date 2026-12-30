@@ -30,14 +30,17 @@
 | [在线试妆](https://hhfree1.github.io/makeup-lab/#studio) | 设置照片和强度，生成后拖动分界线看妆前妆后。 |
 | [实验过程](https://hhfree1.github.io/makeup-lab/#process) | 逐步查看当前试妆的关键点、两图区域、变化热图和可选特征评估。中间图复用同一次返回，切换步骤无需再上传。 |
 | [效果分析](https://hhfree1.github.io/makeup-lab/#report) | 结合本次试妆的色距变化、可选人脸特征相似度，独立判断妆容的自然度。 |
-| [适配构想](https://hhfree1.github.io/makeup-lab/#research) | 拖动眼尾和眉眼间距滑块，观察同一渐变怎样随眼形改变。图形由浏览器绘制，照片处理算法尚未实现这种渐变适配。 |
+| [局限与构想](https://hhfree1.github.io/makeup-lab/#research) | 用三块颜色验证位置丢失，对照 PSGAN 的空间对应与我的分区构想。切换 1 区和 3 区，再改变眼形。眼妆示意由浏览器绘制，照片试妆尚未实现渐变适配。 |
 | [局部对照](https://hhfree1.github.io/makeup-lab/#lipStudy) | 点选 A 到 D 切换固定合成图的唇部结果，勾选“显示测量点”。这项实验只测分区与减权的局部影响。 |
 
-安装下方依赖后，在项目目录执行以下命令即可复现实验。默认仅打印数据。加上 `--write-preview` 会更新网页的合成唇部图 `docs/samples/lips.png`。脚本先核对两张内置合成图的校验值，无法读取自选照片。未安装可选的 MBF 模型时，余弦值为空。
+安装下方依赖后，在项目目录执行以下命令。第一条用三种等量颜色调用试妆台的取色函数，验证整区色度相同、分区色度顺序不同。第二条用内置合成人像做唇色实验。
 
 ```powershell
+.\.venv\Scripts\python.exe research_position.py
 .\.venv\Scripts\python.exe research_lips.py
 ```
+
+唇色脚本默认仅打印数据。加上 `--write-preview` 会更新网页的合成唇部图 `docs/samples/lips.png`。脚本先核对两张内置合成图的校验值，无法读取自选照片。未安装可选的 MBF 模型时，余弦值为空。
 
 脚本核对 A 与试妆台算法逐像素相同，并验证各组只改变唇部。网页的表格记录一次固定条件的结果，实验不会接收试妆台上传的新图。测量定义、数据和局限见[思考记录](思考记录.md)。更改实验参数后，需同时复核表中数据与图上测量点。
 

@@ -9,8 +9,8 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="./samples/before-35.jpg" as="image">
 <link rel="preload" href="./samples/after-75.jpg" as="image">
-<link rel="stylesheet" href="./lab.css?v=7">
-<script src="./lab.js?v=7" defer></script>
+<link rel="stylesheet" href="./lab.css?v=8">
+<script src="./lab.js?v=8" defer></script>
 </head>
 <body>
 <svg width="0" height="0" class="defs" aria-hidden="true"><defs>
@@ -165,31 +165,61 @@
 </section>
 <section id="research">
 <div class="section-head"><h2><i>04</i>实验局限与改进构想</h2></div>
-<p class="choice">我发现，<strong>妆色接近，不代表画法也相同</strong>。现在每个区域只取一种代表色，难以保留眼影的渐变和唇线的深浅。即使原照完全没变，人脸相似度也能很高。</p>
-<h3 class="proposal-title">我的构想 · 让同一套妆适合不同的五官</h3>
+<p class="choice">上一节的色距能说明妆色有多接近，却看不出<strong>深色落在了哪里</strong>。目前每只眼只取一组代表色度，眼影内部的颜色分布随之丢失。</p>
+<div class="panel position-test">
+<div>
+<h3>把深色从眼尾移到眼中</h3>
+<p>我用三块等面积色样，交换后两块的位置。试妆台算出的整区色度中位数完全相同。</p>
+<p class="impact"><strong>这会影响选妆。</strong>两种画法在同一张自拍上得到相同的试色结果，我就没法判断哪一种更适合自己。</p>
+</div>
+<div class="swatch-test">
+<table aria-label="三种等量颜色互换位置后，整个眼影区域的取色结果相同">
+<thead><tr><th scope="col">画法</th><th scope="col">眼头</th><th scope="col">眼中</th><th scope="col">眼尾</th><th scope="col">整区色度</th></tr></thead>
+<tbody>
+<tr><th scope="row">眼尾深</th><td><span class="light-tone">浅</span></td><td><span class="mid-tone">中</span></td><td><span class="dark-tone">深</span></td><td>(162, 143)</td></tr>
+<tr><th scope="row">眼中深</th><td><span class="light-tone">浅</span></td><td><span class="dark-tone">深</span></td><td><span class="mid-tone">中</span></td><td>(162, 143)</td></tr>
+</tbody>
+</table>
+<div class="swatch-note"><span>色块实测 · OpenCV Lab 的 a、b 值</span><a class="study-link" href="https://github.com/hhfree1/makeup-lab/blob/main/research_position.py">实验代码 ↗</a></div>
+</div>
+</div>
+<h3 class="proposal-title">我的构想 · 用 <i>n</i> 个对应区域保留画法</h3>
+<p class="choice">把眼影分成眼头、眼中、眼尾三处，就能同时记录<strong>颜色和位置</strong>。推广到整张脸，<i>n</i> 表示根据妆容细节划分的区域总数。</p>
 <div class="panel tree" id="future">
-<div class="root-goal"><svg aria-hidden="true"><use href="#face"/></svg><b>让妆容贴合本人</b><span>保留原有五官与明暗</span></div>
+<div class="root-goal"><svg aria-hidden="true"><use href="#face"/></svg><b>让同一套妆贴合本人</b><span>保留五官、纹理和明暗</span></div>
 <ul>
-<li><b>划分区域</b><span>用关键点把两张脸分别划成 n 个对应小区，记录各区的妆色和浓淡。</span></li>
-<li><b>匹配位置</b><span>眼尾对眼尾，颧骨对颧骨。按本人五官的间距和方向缩放、旋转妆色分布。</span></li>
-<li><b>分配权重</b><span>保留刻意画深的唇线，在遮挡或定位不准的区域减弱上色。</span></li>
+<li><b>按需分区</b><span>渐变处多分，均匀处少分。分得太细，样本少，定位稍有偏差就容易取错色。</span></li>
+<li><b>空间对应</b><span>同一坐标换张脸可能落在皮肤上。用眼头到眼尾的比例和眉眼间距换算位置。</span></li>
+<li><b>调整力度</b><span>保留刻意画深的唇线，在牙齿附近或遮挡处减弱上色。</span></li>
 </ul>
 </div>
+<aside class="correspondence" aria-labelledby="matchTitle">
+<div class="section-head"><h3 id="matchTitle">与 PSGAN 论文的联系</h3><a class="study-link" href="https://openaccess.thecvf.com/content_CVPR_2020/papers/Jiang_PSGAN_Pose_and_Expression_Robust_Spatial-Aware_GAN_for_Customizable_Makeup_CVPR_2020_paper.pdf#page=3">CVPR 2020 · 图 2B ↗</a></div>
+<p>我的构想和论文都要解决<strong>空间对应</strong>，为本人脸上的每个位置找到合适的参考位置。</p>
+<div class="matching-pair">
+<p><strong>PSGAN · 逐点匹配</strong>注意力模块（AMM）在同类面部区域内，结合相对关键点的位置和外观相似度，为多个参考位置分配匹配权重。</p>
+<p><strong>我的构想 · 分区匹配</strong>用关键点和规则让眼尾对应眼尾、嘴角对应嘴角。先匹配取色位置，再用融合权重调浓淡。网站未运行 PSGAN。</p>
+</div>
+</aside>
 <div class="panel concept">
 <div class="concept-copy">
-<div class="concept-tag">构想示意 · 尚未接入照片试妆</div>
-<h3>让眼影跟着眼形走</h3>
-<p>参考妆眼头浅、眼尾深。拖动滑块，观察右图的眼影怎样随眉眼间距收放，深色怎样跟随眼尾。</p>
+<div class="concept-tag">交互示意 · 未接入照片试妆</div>
+<h3>换一种眼形，深色还在眼尾吗？</h3>
+<div class="zone-controls" role="group" aria-label="示意图中每只眼的取色分区数">
+<button data-zones="1" aria-pressed="false">整眼取色 · 1 区</button>
+<button data-zones="3" aria-pressed="true">分段对应 · 3 区</button>
+</div>
+<p id="zoneHint" aria-live="polite">眼头、眼中、眼尾分别对应。拖动滑块，观察深色怎样随眼尾移动。</p>
 <div class="geometry"><label for="eyeTilt">眼尾高低</label><input id="eyeTilt" type="range" min="-18" max="18" value="12"><output for="eyeTilt" id="tiltText">上扬</output></div>
 <div class="geometry"><label for="eyeGap">眉眼间距</label><input id="eyeGap" type="range" min="24" max="60" value="32"><output for="eyeGap" id="gapText">较窄</output></div>
 </div>
 <div class="eye-pair">
-<figure><svg viewBox="0 0 260 160" id="referenceEye" role="img" aria-label="参考眼妆，眼头浅眼尾深"></svg><figcaption>参考眼妆</figcaption></figure>
+<figure><svg viewBox="0 0 260 160" id="referenceEye" role="img" aria-label="参考眼妆，眼头浅眼尾深"></svg><figcaption>参考妆 · 眼尾深</figcaption></figure>
 <svg aria-hidden="true"><use href="#forward"/></svg>
-<figure><svg viewBox="0 0 260 160" id="fittedEye" role="img" aria-label="随滑块改变眼形与上色位置的示意图"></svg><figcaption>按眼形调整</figcaption></figure>
+<figure><svg viewBox="0 0 260 160" id="fittedEye" role="img" aria-label="随滑块改变眼形与上色位置的示意图"></svg><figcaption id="zoneCaption">本人眼形 · 3 区</figcaption></figure>
 </div>
 </div>
-<p class="reason"><strong>我会怎样验证</strong>固定参考妆和整体强度，换不同眼形、唇形和脸型的照片。比较重点妆色的位置、人脸特征相似度，再请观察者在不知道方案的情况下判断自然度。</p>
+<p class="reason"><strong>下一步验证</strong>固定参考妆和强度，在不同眼形上改变分区数。除色距外，再检查深色位置、本人特征和过渡自然度。</p>
 <details id="lipStudy">
 <summary>局部验证 · 唇部分区与减权的四组对照</summary>
 <p>目前只用一对合成图检验了分区和减权的影响。这个小实验还无法说明整套妆容能否适配不同脸型。</p>
