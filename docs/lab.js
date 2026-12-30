@@ -38,6 +38,8 @@ function empty(note) {
   $("origin").textContent = "等待生成";
   $("hint").textContent = "选好照片后点击生成试妆";
   $("meta").textContent = "暂无结果";
+  $("reading").hidden = true;
+  $("finding").textContent = "";
   $("score").textContent = "未评估";
   $("scoreText").textContent = "";
   $("dist").replaceChildren();
@@ -122,7 +124,7 @@ function showWalk(index=walkIndex) {
   $("walkTitle").textContent=step.title;
   $("walkText").textContent=step.text;
   $("walkCode").href="https://github.com/hhfree1/makeup-lab/blob/main/"+step.code;
-  $("walkNext").textContent=index===3 ? "查看效果评估 ↓" : "下一步 →";
+  $("walkNext").textContent=index===3 ? "查看效果分析 ↓" : "下一步 →";
   $("walkSource").textContent=result ? (preset ? "AI 合成图 · 预计算 · "+Math.round(result.metrics.strength*100)+"%" : $("origin").textContent+" · "+type()) : "尚未生成";
   $("walkImages").hidden=!result;
   $("walkEmpty").hidden=!!result;
@@ -146,9 +148,30 @@ $("walkNext").onclick=()=>{
 };
 all("[data-step]").forEach(button=>button.onclick=()=>{
   showWalk(Number(button.dataset.step));
+  $("process").open=true;
   $("process").scrollIntoView({block:"start"});
 });
 const regions = ["唇部", "眼影", "面颊"];
+// Describe only the colour distances visible in the current report.
+function describeColors({before,after}){
+  const changes=regions.map((name,i)=>({
+    name, delta:Math.round(before[i]*100)-Math.round(after[i]*100)
+  }));
+  const closer=changes.filter(item=>item.delta>0).sort((a,b)=>b.delta-a.delta);
+  const same=changes.filter(item=>item.delta===0);
+  const farther=changes.filter(item=>item.delta<0);
+  const names=items=>items.map(item=>item.name).join("、");
+  if(same.length===regions.length) return "按当前显示精度，三个部位与参考妆的色距都没有变化。可查看变化热图，检查局部像素是否改变。";
+  const notes=[];
+  if(closer.length){
+    const best=closer.filter(item=>item.delta===closer[0].delta);
+    notes.push(names(closer)+"的颜色更接近参考妆");
+    if(closer.length>1 && best.length===1) notes.push(best[0].name+"的色距缩小最多，减少了 "+(best[0].delta/100).toFixed(2));
+  }
+  if(same.length) notes.push(names(same)+"的色距保持不变");
+  if(farther.length) notes.push(names(farther)+"的色距增大，与参考妆的差异更明显");
+  return notes.join("。")+"。";
+}
 function display(data, cached) {
   result = data;
   preset = cached;
@@ -157,6 +180,8 @@ function display(data, cached) {
   $("origin").textContent = origin;
   $("meta").textContent = [origin,type(),m.landmarks + " 个关键点",m.changed_pixels.toLocaleString() + " 个像素变化",
       (cached ? "样例计算 " : "服务处理 ") + (m.elapsed_ms/1000).toFixed(2) + " 秒"].join("　/　");
+  $("finding").textContent=describeColors(m);
+  $("reading").hidden=false;
   $("save").href = images.after;
   $("save").hidden = false;
   $("csv").disabled = false;
@@ -495,10 +520,13 @@ function updateEye(){
 drawEye($("referenceEye"),0,42);
 updateEye();
 $("eyeTilt").oninput=$("eyeGap").oninput=updateEye;
-if (location.hash==="#lipStudy") $("lipStudy").open=true;
-window.addEventListener("hashchange",()=>{
-  if(location.hash==="#lipStudy") $("lipStudy").open=true;
-});
+// Preserve deep links, including a second click after the reader closes the panel.
+function openDetail(hash) {
+  if (hash==="#process" || hash==="#lipStudy") $(hash.slice(1)).open=true;
+}
+openDetail(location.hash);
+window.addEventListener("hashchange",()=>openDetail(location.hash));
+all('a[href="#process"],a[href="#lipStudy"]').forEach(a=>a.addEventListener("click",()=>openDetail(a.hash)));
 
 // Offline synthetic experiment. The live trial never reads or writes these images.
 const trials = all(".trial-data tbody button");

@@ -26,10 +26,12 @@
 
 | 展示环节 | 在网页上可以做什么 |
 |---|---|
+| [方法对比](https://hhfree1.github.io/makeup-lab/#method) | 对照 BeautyGAN 与本作业的取舍，展开四步图解，查看内容与风格怎样结合。 |
+| [在线试妆](https://hhfree1.github.io/makeup-lab/#studio) | 设置照片和强度，生成后拖动分界线看妆前妆后。 |
 | [实验过程](https://hhfree1.github.io/makeup-lab/#process) | 逐步查看当前试妆的关键点、两图区域、变化热图和可选特征评估。中间图复用同一次返回，切换步骤无需再上传。 |
+| [效果分析](https://hhfree1.github.io/makeup-lab/#report) | 结合本次试妆的色距变化、可选人脸特征相似度，独立判断妆容的自然度。 |
 | [适配构想](https://hhfree1.github.io/makeup-lab/#research) | 拖动眼尾和眉眼间距滑块，观察同一渐变怎样随眼形改变。图形由浏览器绘制，照片处理算法尚未实现这种渐变适配。 |
 | [局部对照](https://hhfree1.github.io/makeup-lab/#lipStudy) | 点选 A 到 D 切换固定合成图的唇部结果，勾选“显示测量点”。这项实验只测分区与减权的局部影响。 |
-| [方法对比](https://hhfree1.github.io/makeup-lab/#method) | 对照 BeautyGAN 与本作业的取舍，展开四步图解，查看内容与风格怎样结合。 |
 
 安装下方依赖后，在项目目录执行以下命令即可复现实验。默认仅打印数据。加上 `--write-preview` 会更新网页的合成唇部图 `docs/samples/lips.png`。脚本先核对两张内置合成图的校验值，无法读取自选照片。未安装可选的 MBF 模型时，余弦值为空。
 
